@@ -105,6 +105,39 @@
     border: 1px solid rgba(255,255,255,0.28); background: transparent; color: #dbe6ea;
     border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: 600; cursor: pointer;
   }
+  .avatar-btn {
+    border: 1px solid rgba(255,217,102,0.55); background: rgba(255,217,102,0.16); color: #ffe694;
+    border-radius: 999px; padding: 4px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .avatar-preview-wrap {
+    display: flex; align-items: center; justify-content: center; gap: 16px;
+    background: linear-gradient(135deg, #e7f4f8, #f7f2e4);
+    border-radius: 16px; padding: 12px; border: 1.5px solid #d7e4e8;
+  }
+  canvas#avatar-preview {
+    width: 116px; height: 116px; border-radius: 14px; background: #dff0f5;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,0.08);
+  }
+  .av-name-col { flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .av-label { font-size: 12px; font-weight: 800; color: var(--basalt); margin-bottom: 4px; display: block; }
+  .av-input {
+    width: 100%; border: 1.5px solid #c9d7dc; border-radius: 10px; padding: 9px 11px;
+    font-size: 14px; font-family: inherit;
+  }
+  .swatch-row { display: flex; flex-wrap: wrap; gap: 7px; }
+  .swatch {
+    width: 34px; height: 34px; border-radius: 50%; border: 2.5px solid #fff;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.16); cursor: pointer; padding: 0;
+  }
+  .swatch.active { outline: 2.5px solid var(--basalt); transform: scale(1.1); }
+  .style-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .style-chip {
+    border: 1.5px solid #d2dfe3; background: #fff; color: var(--ink);
+    border-radius: 10px; padding: 8px 6px; font-size: 12px; font-weight: 700;
+    cursor: pointer; text-align: center; min-height: 40px;
+  }
+  .style-chip.active { background: var(--basalt); color: #fff; border-color: var(--basalt); }
 
   /* Room Nav Pills (for Escape Map / Zone Jump) */
   .room-nav {
@@ -345,6 +378,7 @@
     </div>
     <div class="hud-group">
       <div class="inventory" id="hud-inv"></div>
+      <button class="avatar-btn" id="avatar-btn">🧑‍🎨 아바타</button>
       <button class="reset-mini" id="reset-btn">초기화</button>
     </div>
   </div>
@@ -401,6 +435,44 @@
     <div class="feedback" id="modal-feedback"></div>
     <div class="reward-box" id="reward-box"></div>
     <button class="modal-footer-btn" id="modal-next">맵으로 돌아가기</button>
+  </div>
+</div>
+
+<!-- Avatar Customizer Modal -->
+<div class="modal-backdrop" id="avatar-backdrop">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <div>
+        <div class="modal-tag">GLOBAL AVATAR</div>
+        <h2 class="modal-title" id="av-modal-title">나만의 탐험가 꾸미기</h2>
+      </div>
+      <button class="close-btn" id="avatar-close" aria-label="Close">×</button>
+    </div>
+    <div class="avatar-preview-wrap">
+      <canvas id="avatar-preview" width="120" height="120"></canvas>
+      <div class="av-name-col">
+        <label class="av-label" for="av-name-input" id="av-lbl-name">닉네임</label>
+        <input class="av-input" id="av-name-input" maxlength="14" placeholder="탐험가 키위" />
+        <button class="hint-btn" id="av-random-btn" type="button">🎲 랜덤 조합</button>
+      </div>
+    </div>
+    <div>
+      <span class="av-label" id="av-lbl-skin">피부색 (다양한 피부 톤)</span>
+      <div class="swatch-row" id="av-skin-row"></div>
+    </div>
+    <div>
+      <span class="av-label" id="av-lbl-hair">헤어스타일</span>
+      <div class="style-grid" id="av-hair-grid"></div>
+    </div>
+    <div>
+      <span class="av-label" id="av-lbl-hair-color">머리색 / 히잡 색</span>
+      <div class="swatch-row" id="av-hair-color-row"></div>
+    </div>
+    <div>
+      <span class="av-label" id="av-lbl-outfit">의상 (세계 전통·현대 의상)</span>
+      <div class="style-grid" id="av-outfit-grid"></div>
+    </div>
+    <button class="modal-footer-btn show" id="av-save-btn">이 아바타로 탐험하기</button>
   </div>
 </div>
 
@@ -870,6 +942,218 @@
   const modalNext = document.getElementById("modal-next");
 
   const completeBackdrop = document.getElementById("complete-backdrop");
+  const avatarBackdrop = document.getElementById("avatar-backdrop");
+  const avPreviewCanvas = document.getElementById("avatar-preview");
+  const avPreviewCtx = avPreviewCanvas.getContext("2d");
+
+  // ===== GLOBAL AVATAR CUSTOMIZER =====
+  const SKIN_TONES = ["#fce5d3", "#f1c7a6", "#dfa87c", "#b87e52", "#875333", "#5b3722"];
+  const HAIR_COLORS = ["#1e1b18", "#4e3423", "#8b5a2b", "#d6a449", "#b04835", "#2c5f78", "#6f4e8e"];
+  const HAIR_STYLES = [
+    { id: "short", label: { ko: "숏컷", en: "Short", zh: "短发", ja: "ショート" } },
+    { id: "long", label: { ko: "긴머리", en: "Long", zh: "长发", ja: "ロング" } },
+    { id: "bun", label: { ko: "올림머리", en: "Bun", zh: "丸子头", ja: "お団子" } },
+    { id: "afro", label: { ko: "아프로 컬", en: "Afro", zh: "爆炸卷", ja: "アフロ" } },
+    { id: "hijab", label: { ko: "히잡", en: "Hijab", zh: "头巾", ja: "ヒジャブ" } },
+    { id: "braid", label: { ko: "양갈래", en: "Braids", zh: "双辫", ja: "三つ編み" } }
+  ];
+  const OUTFITS = [
+    { id: "galot", label: { ko: "제주 갈옷", en: "Jeju Galot", zh: "济州柿染衣", ja: "済州カルオッ" } },
+    { id: "hanbok", label: { ko: "한복", en: "Hanbok", zh: "韩服", ja: "韓服" } },
+    { id: "kimono", label: { ko: "기모노풍", en: "Kimono", zh: "和服风", ja: "着物風" } },
+    { id: "qipao", label: { ko: "치파오풍", en: "Qipao", zh: "旗袍风", ja: "チャイナ風" } },
+    { id: "sari", label: { ko: "사리풍", en: "Sari", zh: "纱丽风", ja: "サリー風" } },
+    { id: "hoodie", label: { ko: "탐험 후드", en: "Hoodie", zh: "探险卫衣", ja: "探検フーディ" } }
+  ];
+  const avatar = {
+    name: lsGet("jh2_av_name", ""),
+    skin: lsGet("jh2_av_skin", SKIN_TONES[1]),
+    hair: lsGet("jh2_av_hair", "short"),
+    hairColor: lsGet("jh2_av_hairColor", HAIR_COLORS[0]),
+    outfit: lsGet("jh2_av_outfit", "galot")
+  };
+  function saveAvatar() {
+    lsSet("jh2_av_name", avatar.name);
+    lsSet("jh2_av_skin", avatar.skin);
+    lsSet("jh2_av_hair", avatar.hair);
+    lsSet("jh2_av_hairColor", avatar.hairColor);
+    lsSet("jh2_av_outfit", avatar.outfit);
+  }
+
+  function drawAvatarCharacter(c, x, y, sc, av) {
+    c.save();
+    c.translate(x, y);
+    c.scale(sc, sc);
+
+    // Shadow
+    c.fillStyle = "rgba(0,0,0,0.22)";
+    c.beginPath(); c.ellipse(0, 19, 15, 7, 0, 0, Math.PI * 2); c.fill();
+
+    // Back hair
+    c.fillStyle = av.hairColor;
+    if (av.hair === "long") {
+      c.beginPath(); c.roundRect(-14, -14, 28, 25, 10); c.fill();
+    } else if (av.hair === "afro") {
+      c.beginPath(); c.arc(0, -14, 17, 0, Math.PI * 2); c.fill();
+    } else if (av.hair === "hijab") {
+      c.beginPath(); c.arc(0, -11, 15.5, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.moveTo(-14, -6); c.quadraticCurveTo(0, 14, 14, -6); c.closePath(); c.fill();
+    } else if (av.hair === "braid") {
+      c.beginPath(); c.arc(-13, -3, 5.5, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(13, -3, 5.5, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(-14, 5, 4.5, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(14, 5, 4.5, 0, Math.PI * 2); c.fill();
+    } else if (av.hair === "bun") {
+      c.beginPath(); c.arc(0, -24, 7, 0, Math.PI * 2); c.fill();
+    }
+
+    // Outfit body
+    const bodyColors = {
+      galot: "#9c5e35", hanbok: "#e85d75", kimono: "#3f6ea6",
+      qipao: "#b63434", sari: "#d97a1f", hoodie: "#f0821e"
+    };
+    c.fillStyle = bodyColors[av.outfit] || "#f0821e";
+    c.beginPath(); c.arc(0, 5, 14.5, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = "#fff"; c.lineWidth = 2.4; c.stroke();
+
+    // Cultural outfit details
+    if (av.outfit === "hanbok") {
+      c.fillStyle = "#fff"; // 동정 collar
+      c.beginPath(); c.moveTo(-5, -4); c.lineTo(0, 2); c.lineTo(5, -4); c.strokeStyle = "#fff"; c.lineWidth = 3; c.stroke();
+      c.fillStyle = "#f9d649"; // 옷고름 ribbon
+      c.fillRect(-1.5, 2, 3, 12);
+      c.fillRect(0, 3, 7, 2.5);
+    } else if (av.outfit === "kimono") {
+      c.strokeStyle = "#f4f1ea"; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(-7, -4); c.lineTo(6, 10); c.stroke();
+      c.fillStyle = "#d94f3d"; // obi sash
+      c.fillRect(-12, 8, 24, 5);
+    } else if (av.outfit === "qipao") {
+      c.fillStyle = "#ffd966"; // mandarin frog buttons
+      c.fillRect(-3, -4, 6, 3);
+      c.beginPath(); c.arc(0, 2, 1.5, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(0, 7, 1.5, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(0, 12, 1.5, 0, Math.PI * 2); c.fill();
+    } else if (av.outfit === "sari") {
+      c.strokeStyle = "#ffd966"; c.lineWidth = 4;
+      c.beginPath(); c.moveTo(-11, 13); c.lineTo(10, -3); c.stroke();
+    } else if (av.outfit === "galot") {
+      c.fillStyle = "#c98b55"; // persimmon stripe trim
+      c.fillRect(-11, 9, 22, 3);
+      c.fillStyle = "#f4e6d0"; c.beginPath(); c.arc(0, -1, 3, 0, Math.PI * 2); c.fill();
+    } else if (av.outfit === "hoodie") {
+      c.strokeStyle = "#fff"; c.lineWidth = 1.8;
+      c.beginPath(); c.moveTo(-3.5, -2); c.lineTo(-3.5, 6); c.moveTo(3.5, -2); c.lineTo(3.5, 6); c.stroke();
+    }
+
+    // Head
+    c.fillStyle = av.skin;
+    c.beginPath(); c.arc(0, -10.5, 11.8, 0, Math.PI * 2); c.fill();
+
+    // Eyes & smile
+    c.fillStyle = "#222";
+    c.beginPath(); c.arc(-4.2, -11, 1.9, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(4.2, -11, 1.9, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "rgba(232,120,120,0.35)";
+    c.beginPath(); c.arc(-7, -7.5, 2.2, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.arc(7, -7.5, 2.2, 0, Math.PI * 2); c.fill();
+
+    // Front hair cap
+    c.fillStyle = av.hairColor;
+    if (av.hair === "hijab") {
+      c.beginPath(); c.arc(0, -12, 12.2, Math.PI * 0.92, Math.PI * 2.08); c.fill();
+    } else if (av.hair === "afro") {
+      c.beginPath(); c.arc(0, -17, 13, Math.PI * 0.9, Math.PI * 2.1); c.fill();
+    } else {
+      c.beginPath(); c.arc(0, -13, 12.3, Math.PI, 0); c.fill();
+    }
+    c.restore();
+  }
+
+  function renderAvatarControls() {
+    const avBtn = document.getElementById("avatar-btn");
+    const avLabels = {
+      ko: ["🧑‍🎨 아바타", "나만의 탐험가 꾸미기", "닉네임", "피부색 (다양한 피부 톤)", "헤어스타일", "머리색 / 히잡 색", "의상 (세계 전통·현대 의상)", "이 아바타로 탐험하기", "🎲 랜덤 조합"],
+      en: ["🧑‍🎨 Avatar", "Customize Explorer", "Nickname", "Skin Tone", "Hairstyle", "Hair / Hijab Color", "Outfit (Global Styles)", "Save & Explore", "🎲 Randomize"],
+      zh: ["🧑‍🎨 角色", "自定义探索者", "昵称", "肤色", "发型", "发色 / 头巾色", "服饰（世界传统与现代）", "保存并探索", "🎲 随机组合"],
+      ja: ["🧑‍🎨 アバター", "探検家カスタマイズ", "ニックネーム", "肌の色", "ヘアスタイル", "髪色 / ヒジャブ色", "衣装（世界の伝統・現代）", "保存して探検", "🎲 ランダム"]
+    }[lang];
+    avBtn.textContent = avLabels[0];
+    document.getElementById("av-modal-title").textContent = avLabels[1];
+    document.getElementById("av-lbl-name").textContent = avLabels[2];
+    document.getElementById("av-lbl-skin").textContent = avLabels[3];
+    document.getElementById("av-lbl-hair").textContent = avLabels[4];
+    document.getElementById("av-lbl-hair-color").textContent = avLabels[5];
+    document.getElementById("av-lbl-outfit").textContent = avLabels[6];
+    document.getElementById("av-save-btn").textContent = avLabels[7];
+    document.getElementById("av-random-btn").textContent = avLabels[8];
+
+    const skinRow = document.getElementById("av-skin-row");
+    skinRow.innerHTML = "";
+    SKIN_TONES.forEach(c => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "swatch" + (avatar.skin === c ? " active" : "");
+      b.style.background = c;
+      b.addEventListener("click", () => { avatar.skin = c; saveAvatar(); renderAvatarControls(); });
+      skinRow.appendChild(b);
+    });
+
+    const hairGrid = document.getElementById("av-hair-grid");
+    hairGrid.innerHTML = "";
+    HAIR_STYLES.forEach(h => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "style-chip" + (avatar.hair === h.id ? " active" : "");
+      b.textContent = h.label[lang];
+      b.addEventListener("click", () => { avatar.hair = h.id; saveAvatar(); renderAvatarControls(); });
+      hairGrid.appendChild(b);
+    });
+
+    const hcRow = document.getElementById("av-hair-color-row");
+    hcRow.innerHTML = "";
+    HAIR_COLORS.forEach(c => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "swatch" + (avatar.hairColor === c ? " active" : "");
+      b.style.background = c;
+      b.addEventListener("click", () => { avatar.hairColor = c; saveAvatar(); renderAvatarControls(); });
+      hcRow.appendChild(b);
+    });
+
+    const outGrid = document.getElementById("av-outfit-grid");
+    outGrid.innerHTML = "";
+    OUTFITS.forEach(o => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "style-chip" + (avatar.outfit === o.id ? " active" : "");
+      b.textContent = o.label[lang];
+      b.addEventListener("click", () => { avatar.outfit = o.id; saveAvatar(); renderAvatarControls(); });
+      outGrid.appendChild(b);
+    });
+
+    document.getElementById("av-name-input").value = avatar.name;
+    avPreviewCtx.clearRect(0, 0, 120, 120);
+    drawAvatarCharacter(avPreviewCtx, 60, 68, 2.0, avatar);
+  }
+
+  document.getElementById("avatar-btn").addEventListener("click", () => {
+    renderAvatarControls();
+    avatarBackdrop.classList.add("open");
+  });
+  document.getElementById("avatar-close").addEventListener("click", () => avatarBackdrop.classList.remove("open"));
+  avatarBackdrop.addEventListener("click", (e) => { if (e.target === avatarBackdrop) avatarBackdrop.classList.remove("open"); });
+  document.getElementById("av-name-input").addEventListener("input", (e) => {
+    avatar.name = e.target.value; saveAvatar();
+  });
+  document.getElementById("av-random-btn").addEventListener("click", () => {
+    avatar.skin = SKIN_TONES[Math.floor(Math.random() * SKIN_TONES.length)];
+    avatar.hair = HAIR_STYLES[Math.floor(Math.random() * HAIR_STYLES.length)].id;
+    avatar.hairColor = HAIR_COLORS[Math.floor(Math.random() * HAIR_COLORS.length)];
+    avatar.outfit = OUTFITS[Math.floor(Math.random() * OUTFITS.length)].id;
+    saveAvatar(); renderAvatarControls();
+  });
+  document.getElementById("av-save-btn").addEventListener("click", () => {
+    saveAvatar();
+    avatarBackdrop.classList.remove("open");
+    showToast("아바타 적용 완료!");
+  });
 
   let toastTimer = null;
   function showToast(msg) {
@@ -942,6 +1226,7 @@
       b.addEventListener("click", () => openQuest(q));
       chipsEl.appendChild(b);
     });
+    renderAvatarControls();
   }
 
   // ===== QUEST MODAL =====
@@ -1188,8 +1473,8 @@
   });
 
   window.addEventListener("keydown", (e) => {
-    if (modalBackdrop.classList.contains("open") || completeBackdrop.classList.contains("open")) {
-      if (e.key === "Escape") { closeQuest(); completeBackdrop.classList.remove("open"); }
+    if (modalBackdrop.classList.contains("open") || completeBackdrop.classList.contains("open") || avatarBackdrop.classList.contains("open")) {
+      if (e.key === "Escape") { closeQuest(); completeBackdrop.classList.remove("open"); avatarBackdrop.classList.remove("open"); }
       return;
     }
     const k = e.key.toLowerCase();
@@ -1373,29 +1658,16 @@
 
     // Player Avatar + ZEP floating name tag
     const pb = player.moving ? Math.abs(Math.sin(player.bob)) * 4 : 0;
-    ctx.fillStyle = "rgba(0,0,0,0.24)";
-    ctx.beginPath(); ctx.ellipse(player.x, player.y + 19, 15, 7, 0, 0, Math.PI * 2); ctx.fill();
-
-    ctx.fillStyle = "#f0821e";
-    ctx.beginPath(); ctx.arc(player.x, player.y + 4 - pb, 14, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5; ctx.stroke();
-
-    ctx.fillStyle = "#ffe0c2";
-    ctx.beginPath(); ctx.arc(player.x, player.y - 11 - pb, 12, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#242424";
-    ctx.beginPath(); ctx.arc(player.x - 4, player.y - 12 - pb, 2, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(player.x + 4, player.y - 12 - pb, 2, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = "#2c3e50";
-    ctx.beginPath(); ctx.arc(player.x, player.y - 14 - pb, 12.2, Math.PI, 0); ctx.fill();
+    drawAvatarCharacter(ctx, player.x, player.y - pb, 1, avatar);
 
     // Floating ZEP Name Tag
     ctx.font = "bold 11px Pretendard, sans-serif";
-    const pt = UI[lang].playerTag;
+    const pt = avatar.name.trim() || UI[lang].playerTag;
     const ptw = ctx.measureText(pt).width + 12;
-    ctx.fillStyle = "rgba(25,34,40,0.82)";
-    rr(player.x - ptw / 2, player.y - 45 - pb, ptw, 19, 9); ctx.fill();
+    ctx.fillStyle = "rgba(25,34,40,0.84)";
+    rr(player.x - ptw / 2, player.y - 47 - pb, ptw, 19, 9); ctx.fill();
     ctx.fillStyle = "#ffd966";
-    ctx.fillText(pt, player.x, player.y - 35.5 - pb);
+    ctx.fillText(pt, player.x, player.y - 37.5 - pb);
 
     // Subtle drifting clouds
     ctx.fillStyle = "rgba(255,255,255,0.22)";
@@ -1435,7 +1707,7 @@
   }
 
   function loop() {
-    if (!modalBackdrop.classList.contains("open") && !completeBackdrop.classList.contains("open")) {
+    if (!modalBackdrop.classList.contains("open") && !completeBackdrop.classList.contains("open") && !avatarBackdrop.classList.contains("open")) {
       let dx = 0, dy = 0;
       if (keysHeld.up) dy -= 1;
       if (keysHeld.down) dy += 1;
