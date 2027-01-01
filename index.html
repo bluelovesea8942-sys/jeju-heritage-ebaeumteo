@@ -1,0 +1,1462 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>제주 문화유산 e-배움터</title>
+<style>
+  :root {
+    --sea: #19799b;
+    --sea-deep: #0f4f6b;
+    --basalt: #252e34;
+    --basalt-soft: #435059;
+    --tangerine: #f0821e;
+    --tangerine-dark: #c96209;
+    --mint: #16987a;
+    --gold: #e7b122;
+    --red: #d9483b;
+    --paper: #fffdf8;
+    --ink: #1b252b;
+    --ink-soft: #52626c;
+    --radius: 16px;
+    --shadow: 0 8px 24px rgba(13, 34, 46, 0.14);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; width: 100%; min-height: 100%;
+    background: linear-gradient(180deg, #e5f1f2 0%, #eef5ef 100%);
+    color: var(--ink);
+    font-family: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+    overflow-x: hidden;
+  }
+  .app {
+    max-width: 960px; margin: 0 auto;
+    padding: 10px 12px calc(18px + env(safe-area-inset-bottom));
+    display: flex; flex-direction: column; gap: 9px;
+  }
+
+  /* Header */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: var(--paper); border-radius: var(--radius); padding: 10px 13px;
+    box-shadow: var(--shadow);
+  }
+  .brand { min-width: 0; }
+  .brand h1 {
+    margin: 0; font-family: Jua, Pretendard, sans-serif; font-size: 20px;
+    line-height: 1.15; color: var(--basalt);
+  }
+  .brand p {
+    margin: 2px 0 0; font-size: 11.5px; color: var(--ink-soft);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .lang-switch {
+    display: flex; gap: 3px; flex-shrink: 0;
+    background: #e7eef0; padding: 3px; border-radius: 999px;
+  }
+  .lang-btn {
+    border: 0; background: transparent; color: var(--ink-soft);
+    font-size: 11.5px; font-weight: 700; padding: 6px 8px; min-height: 30px;
+    border-radius: 999px; cursor: pointer;
+  }
+  .lang-btn.active { background: var(--basalt); color: #fff; }
+
+  /* Mode tabs */
+  .map-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .tab-btn {
+    border: 2px solid transparent; background: var(--paper); color: var(--ink);
+    border-radius: 14px; padding: 10px 12px; min-height: 48px; cursor: pointer;
+    box-shadow: 0 4px 12px rgba(13, 34, 46, 0.08);
+    display: flex; flex-direction: column; align-items: flex-start; gap: 1px; text-align: left;
+  }
+  .tab-btn strong { font-family: Jua, Pretendard, sans-serif; font-size: 15px; }
+  .tab-btn span { font-size: 11.5px; color: var(--ink-soft); }
+  .tab-btn.active[data-map="tangible"] { border-color: var(--tangerine); background: #fff7ec; }
+  .tab-btn.active[data-map="intangible"] { border-color: var(--sea); background: #ecf7fb; }
+
+  /* ZEP-style HUD Strip */
+  .hud {
+    background: var(--basalt); color: #fff;
+    border-radius: 13px; padding: 8px 12px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    font-size: 12.5px; box-shadow: 0 4px 14px rgba(13, 34, 46, 0.16);
+  }
+  .hud-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .pill {
+    background: rgba(255,255,255,0.14); padding: 4px 10px; border-radius: 999px;
+    font-weight: 700; display: inline-flex; align-items: center; gap: 5px;
+    font-variant-numeric: tabular-nums;
+  }
+  .pill.room { background: var(--tangerine); color: #fff; }
+  .pill.room.int { background: #1e96b8; }
+  .pill.score { color: #ffd966; }
+  .inventory { display: inline-flex; align-items: center; gap: 4px; }
+  .inv-slot {
+    width: 24px; height: 24px; border-radius: 7px;
+    background: rgba(255,255,255,0.14);
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 13px; opacity: 0.45; transition: transform .2s ease, opacity .2s ease;
+  }
+  .inv-slot.got {
+    background: rgba(22, 152, 122, 0.9); opacity: 1; transform: scale(1.08);
+    box-shadow: 0 0 8px rgba(22, 152, 122, 0.6);
+  }
+  .reset-mini {
+    border: 1px solid rgba(255,255,255,0.28); background: transparent; color: #dbe6ea;
+    border-radius: 999px; padding: 4px 9px; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+
+  /* Room Nav Pills (for Escape Map / Zone Jump) */
+  .room-nav {
+    display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; min-width: 0;
+  }
+  .rnav-btn {
+    border: 1.5px solid #cfdce0; background: var(--paper); color: var(--ink);
+    border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700;
+    white-space: nowrap; cursor: pointer; flex-shrink: 0; min-height: 34px;
+  }
+  .rnav-btn.active { background: var(--basalt); color: #fff; border-color: var(--basalt); }
+  .rnav-btn.locked { opacity: 0.55; }
+
+  /* Stage */
+  .stage-wrap {
+    position: relative; background: var(--sea-deep);
+    border-radius: 18px; overflow: hidden; box-shadow: var(--shadow);
+    border: 3px solid var(--basalt);
+  }
+  canvas#game {
+    display: block; width: 100%; height: auto; aspect-ratio: 16 / 10;
+    touch-action: none; cursor: pointer;
+  }
+  .hint-pill {
+    position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%);
+    background: rgba(25, 34, 40, 0.9); color: #fff;
+    padding: 6px 14px; border-radius: 999px; font-size: 12px; font-weight: 600;
+    max-width: 92%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    pointer-events: none;
+  }
+  .toast {
+    position: absolute; left: 50%; top: 14px; transform: translateX(-50%) translateY(-10px);
+    background: var(--mint); color: #fff; padding: 8px 16px; border-radius: 999px;
+    font-weight: 800; font-size: 13.5px; box-shadow: 0 8px 22px rgba(0,0,0,0.28);
+    opacity: 0; pointer-events: none; transition: all .28s ease; z-index: 6;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Controls */
+  .controls {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    background: var(--paper); border-radius: var(--radius); padding: 9px 13px;
+    box-shadow: 0 4px 14px rgba(13, 34, 46, 0.08);
+  }
+  .dpad {
+    display: grid; grid-template-columns: repeat(3, 46px); grid-template-rows: repeat(2, 44px); gap: 5px;
+  }
+  .pad-btn {
+    border: 0; border-radius: 11px; background: #e6eef0; color: var(--basalt);
+    font-size: 17px; font-weight: 700; cursor: pointer; user-select: none;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 0 #c1d0d5;
+  }
+  .pad-btn:active, .pad-btn.pressed { transform: translateY(2px); background: #d0dfe4; box-shadow: none; }
+  .pad-up { grid-column: 2; grid-row: 1; }
+  .pad-left { grid-column: 1; grid-row: 2; }
+  .pad-down { grid-column: 2; grid-row: 2; }
+  .pad-right { grid-column: 3; grid-row: 2; }
+
+  .action-side { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  .action-btn {
+    border: 0; border-radius: 13px; min-height: 48px; padding: 10px 14px;
+    font-family: Jua, Pretendard, sans-serif; font-size: 16px; color: #fff;
+    background: var(--tangerine); box-shadow: 0 3px 0 var(--tangerine-dark); cursor: pointer;
+  }
+  .action-btn.ready { background: var(--mint); box-shadow: 0 3px 0 #106d57; animation: pulse 1.1s infinite; }
+  .action-btn:active { transform: translateY(2px); box-shadow: none; }
+  @keyframes pulse { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.09); } }
+  .quick-guide { font-size: 11.5px; color: var(--ink-soft); line-height: 1.38; text-align: right; }
+
+  /* Quest Grid */
+  .chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 7px; }
+  .chip {
+    background: var(--paper); border: 1.5px solid #d9e4e7; border-radius: 12px;
+    padding: 8px 9px; min-height: 52px; text-align: left; cursor: pointer;
+    display: flex; flex-direction: column; justify-content: center; gap: 2px;
+  }
+  .chip strong { font-size: 12.5px; color: var(--basalt); }
+  .chip span { font-size: 11px; color: var(--ink-soft); }
+  .chip.done { background: #e8f8f2; border-color: var(--mint); }
+  .chip.done span { color: #0f6853; font-weight: 700; }
+
+  .footnote { font-size: 11px; color: var(--ink-soft); text-align: center; line-height: 1.45; margin: 2px 0 0; }
+
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(14, 24, 30, 0.65);
+    display: none; align-items: center; justify-content: center; padding: 14px; z-index: 50;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: var(--paper); width: 100%; max-width: 470px; max-height: 89vh; overflow-y: auto;
+    border-radius: 20px; padding: 17px 17px calc(18px + env(safe-area-inset-bottom));
+    box-shadow: 0 22px 54px rgba(0,0,0,0.34);
+    display: flex; flex-direction: column; gap: 11px;
+  }
+  .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .modal-tag {
+    display: inline-block; font-size: 11px; font-weight: 800; color: var(--sea-deep);
+    background: #dff0f6; padding: 3px 9px; border-radius: 999px; margin-bottom: 4px;
+  }
+  .modal-title { margin: 0; font-family: Jua, Pretendard, sans-serif; font-size: 20px; color: var(--basalt); }
+  .close-btn {
+    border: 0; background: #ecf1f3; color: var(--basalt); width: 34px; height: 34px;
+    border-radius: 50%; font-size: 18px; font-weight: 700; cursor: pointer; flex-shrink: 0;
+  }
+  .clue-box {
+    background: #f6efe0; border-radius: 13px; padding: 11px 13px;
+    font-size: 13.5px; line-height: 1.55; color: #362e22;
+  }
+  .hint-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .hint-btn {
+    border: 1px dashed #d69c36; background: #fff9eb; color: #8c5d0b;
+    border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .hint-text { font-size: 12.5px; color: #7a520d; background: #fff4d8; padding: 8px 10px; border-radius: 10px; display: none; }
+  .hint-text.show { display: block; }
+  .quiz-q { font-size: 14.5px; font-weight: 700; line-height: 1.45; margin: 2px 0 0; color: var(--basalt); }
+
+  /* Quiz UI variants */
+  .options { display: flex; flex-direction: column; gap: 8px; }
+  .opt-btn {
+    border: 1.5px solid #d5e0e4; background: #fff; color: var(--ink);
+    border-radius: 12px; padding: 11px 13px; min-height: 46px;
+    font-size: 13.5px; line-height: 1.35; text-align: left; cursor: pointer;
+  }
+  .opt-btn.correct { background: #e5f7f0; border-color: var(--mint); color: #0c5d4b; font-weight: 700; }
+  .opt-btn.wrong { background: #fdeceb; border-color: var(--red); color: #9c2b21; }
+
+  .ox-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ox-btn {
+    border: 2px solid #d4e0e4; background: #fff; border-radius: 16px;
+    min-height: 82px; font-family: Jua, Pretendard, sans-serif; font-size: 32px;
+    cursor: pointer; color: var(--basalt);
+  }
+  .ox-btn.o { color: #16987a; }
+  .ox-btn.x { color: #d9483b; }
+  .ox-btn.correct { background: #e5f7f0; border-color: var(--mint); }
+  .ox-btn.wrong { background: #fdeceb; border-color: var(--red); }
+
+  .short-form { display: flex; gap: 8px; }
+  .short-input {
+    flex: 1; border: 1.5px solid #c9d7dc; border-radius: 12px; padding: 11px 13px;
+    font-size: 15px; font-family: inherit; min-height: 46px;
+  }
+  .short-submit {
+    border: 0; border-radius: 12px; padding: 0 18px; min-height: 46px;
+    background: var(--basalt); color: #fff; font-weight: 700; font-size: 14px; cursor: pointer;
+  }
+
+  .order-picked {
+    min-height: 44px; background: #edf3f5; border-radius: 11px; padding: 7px 9px;
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px;
+  }
+  .order-pool { display: flex; flex-wrap: wrap; gap: 7px; }
+  .order-chip {
+    border: 1.5px solid #c9d7dc; background: #fff; border-radius: 10px;
+    padding: 8px 12px; font-size: 13px; font-weight: 700; cursor: pointer; min-height: 40px;
+  }
+  .order-chip.used { opacity: 0.38; pointer-events: none; }
+  .order-tag {
+    background: var(--sea); color: #fff; border-radius: 8px; padding: 5px 9px;
+    font-weight: 700; font-size: 12.5px; cursor: pointer;
+  }
+  .order-actions { display: flex; gap: 8px; }
+
+  .feedback { display: none; border-radius: 12px; padding: 11px 13px; font-size: 13.5px; line-height: 1.5; }
+  .feedback.show { display: block; }
+  .feedback.ok { background: #e6f7f1; color: #0f5646; font-weight: 600; }
+  .feedback.no { background: #fdeeee; color: #8c2a22; }
+  .reward-box {
+    display: none; background: linear-gradient(135deg, #fff6dc, #eaf9f4);
+    border: 1.5px solid #efd076; border-radius: 13px; padding: 10px 12px;
+    font-size: 13px; color: #473915; font-weight: 700; text-align: center;
+  }
+  .reward-box.show { display: block; }
+
+  .modal-footer-btn {
+    border: 0; border-radius: 12px; min-height: 46px; background: var(--basalt);
+    color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; display: none;
+  }
+  .modal-footer-btn.show { display: block; }
+
+  .complete-banner { text-align: center; padding: 6px 2px; }
+  .complete-banner h2 { margin: 6px 0 8px; font-family: Jua, Pretendard, sans-serif; font-size: 24px; }
+  .complete-banner p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--ink-soft); }
+  .score-summary {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    background: #f2f7f8; border-radius: 12px; padding: 10px; text-align: center;
+  }
+  .score-summary strong { display: block; font-size: 18px; color: var(--basalt); }
+  .score-summary span { font-size: 11px; color: var(--ink-soft); }
+  .source-note {
+    background: #f1f6f8; border-radius: 11px; padding: 10px 12px;
+    font-size: 12px; line-height: 1.5; color: #3c4f59;
+  }
+
+  @media (min-width: 720px) {
+    .app { padding: 14px 18px 22px; gap: 11px; }
+    .brand h1 { font-size: 22px; }
+    .dpad { grid-template-columns: repeat(3, 52px); grid-template-rows: repeat(2, 46px); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <h1 id="ui-title">제주 문화유산 e-배움터</h1>
+      <p id="ui-sub">Hidden JEJU · ZEP형 보물찾기 · 방탈출</p>
+    </div>
+    <div class="lang-switch" role="group" aria-label="Language">
+      <button class="lang-btn active" data-lang="ko">KO</button>
+      <button class="lang-btn" data-lang="en">EN</button>
+      <button class="lang-btn" data-lang="zh">中</button>
+      <button class="lang-btn" data-lang="ja">日</button>
+    </div>
+  </header>
+
+  <nav class="map-tabs">
+    <button class="tab-btn active" data-map="tangible">
+      <strong id="tab-tan-title">유형유산 맵 (보물찾기)</strong>
+      <span id="tab-tan-sub">세계 유산 비교 · 5개 보물</span>
+    </button>
+    <button class="tab-btn" data-map="intangible">
+      <strong id="tab-int-title">무형유산 맵 (방탈출)</strong>
+      <span id="tab-int-sub">ROOM 1~3 · 열쇠 & 비밀번호</span>
+    </button>
+  </nav>
+
+  <!-- HUD -->
+  <div class="hud">
+    <div class="hud-group">
+      <span class="pill room" id="hud-room">ZONE 1</span>
+      <span class="pill score">⭐ <span id="hud-score">0</span></span>
+      <span class="pill">❤️ <span id="hud-hearts">3</span></span>
+    </div>
+    <div class="hud-group">
+      <div class="inventory" id="hud-inv"></div>
+      <button class="reset-mini" id="reset-btn">초기화</button>
+    </div>
+  </div>
+
+  <!-- Room Switcher Pills -->
+  <div class="room-nav" id="room-nav"></div>
+
+  <!-- Game Stage -->
+  <div class="stage-wrap">
+    <canvas id="game" width="800" height="500"></canvas>
+    <div class="toast" id="toast"></div>
+    <div class="hint-pill" id="hint-pill">방향키나 버튼으로 탐험가를 움직여 보세요</div>
+  </div>
+
+  <!-- Controls -->
+  <section class="controls">
+    <div class="dpad" aria-label="Move controls">
+      <button class="pad-btn pad-up" data-dir="up" aria-label="Up">▲</button>
+      <button class="pad-btn pad-left" data-dir="left" aria-label="Left">◀</button>
+      <button class="pad-btn pad-down" data-dir="down" aria-label="Down">▼</button>
+      <button class="pad-btn pad-right" data-dir="right" aria-label="Right">▶</button>
+    </div>
+    <div class="action-side">
+      <button class="action-btn" id="interact-btn">단서 열기 / 대화</button>
+      <div class="quick-guide" id="quick-guide">가까이 가서 버튼을 누르거나,<br>맵 위 NPC·보물·포탈을 직접 탭하세요.</div>
+    </div>
+  </section>
+
+  <section class="chips" id="chips"></section>
+
+  <p class="footnote" id="ui-footnote">
+    ※ JEJU CONNECT 프로토타입 v2.0 · 국가유산청 「국가무형유산 현황(2026.8.31. 기준)」 반영
+  </p>
+</div>
+
+<!-- Quest Modal -->
+<div class="modal-backdrop" id="modal-backdrop">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <div>
+        <div class="modal-tag" id="modal-tag">QUEST</div>
+        <h2 class="modal-title" id="modal-title">제목</h2>
+      </div>
+      <button class="close-btn" id="modal-close" aria-label="Close">×</button>
+    </div>
+    <div class="clue-box" id="modal-clue"></div>
+    <div class="hint-row">
+      <span style="font-size:12px;color:#62727b;" id="modal-type-label"></span>
+      <button class="hint-btn" id="hint-btn">💡 힌트 보기 (-20점)</button>
+    </div>
+    <div class="hint-text" id="hint-text"></div>
+    <p class="quiz-q" id="modal-q"></p>
+    <div id="quiz-body"></div>
+    <div class="feedback" id="modal-feedback"></div>
+    <div class="reward-box" id="reward-box"></div>
+    <button class="modal-footer-btn" id="modal-next">맵으로 돌아가기</button>
+  </div>
+</div>
+
+<!-- Complete Modal -->
+<div class="modal-backdrop" id="complete-backdrop">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="complete-banner">
+      <div style="font-size:48px;" id="complete-emoji">🏆</div>
+      <h2 id="complete-title">완료!</h2>
+      <p id="complete-body"></p>
+    </div>
+    <div class="score-summary">
+      <div><strong id="sum-score">0</strong><span id="lbl-score">최종 점수</span></div>
+      <div><strong id="sum-items">0/5</strong><span id="lbl-items">수집 보상</span></div>
+      <div><strong id="sum-hearts">3</strong><span id="lbl-hearts">남은 하트</span></div>
+    </div>
+    <div class="source-note" id="complete-source"></div>
+    <button class="modal-footer-btn show" id="complete-close">계속 둘러보기</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  // ===== SOUND (Safe Web Audio Chime) =====
+  function playChime(kind) {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      const ac = new AC();
+      const now = ac.currentTime;
+      const notes = kind === "win" ? [523.25, 659.25, 783.99, 1046.5]
+                  : kind === "ok"  ? [523.25, 659.25, 783.99]
+                  : kind === "door"? [392.0, 523.25, 659.25]
+                  : [220, 185];
+      notes.forEach((freq, i) => {
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = kind === "no" ? "sawtooth" : "triangle";
+        osc.frequency.setValueAtTime(freq, now + i * 0.08);
+        gain.gain.setValueAtTime(0.08, now + i * 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.28);
+        osc.connect(gain); gain.connect(ac.destination);
+        osc.start(now + i * 0.08);
+        osc.stop(now + i * 0.08 + 0.3);
+      });
+    } catch {}
+  }
+
+  // ===== CONFETTI PARTICLES =====
+  const particles = [];
+  function spawnConfetti(x, y, count = 34) {
+    const colors = ["#f0821e", "#16987a", "#ffd966", "#3db4d6", "#ff6b6b", "#fff"];
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 2.2 + Math.random() * 5.2;
+      particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 2.6,
+        size: 4 + Math.random() * 5,
+        color: colors[Math.floor(Math.random() * colors.length)],
+        life: 1,
+        decay: 0.015 + Math.random() * 0.015
+      });
+    }
+  }
+
+  // ===== I18N =====
+  const UI = {
+    ko: {
+      title: "제주 문화유산 e-배움터",
+      sub: "Hidden JEJU · ZEP형 보물찾기 · 방탈출",
+      tanTitle: "유형유산 맵 (보물찾기)",
+      tanSub: "세계 유산 비교 · 5개 보물",
+      intTitle: "무형유산 맵 (방탈출)",
+      intSub: "ROOM 1~3 · 열쇠 & 비밀번호",
+      reset: "초기화",
+      hintBtn: "💡 힌트 보기 (-20점)",
+      hintMove: "방향키나 버튼으로 탐험가를 움직여 보세요",
+      hintNear: (n) => `✨ [${n}] 가까이 왔어요! 아래 버튼을 눌러 보세요`,
+      interact: "단서 열기 / 대화",
+      interactGo: (n) => `${n} 열기`,
+      quickGuide: "가까이 가서 버튼을 누르거나,\n맵 위 NPC·보물·포탈을 직접 탭하세요.",
+      done: "완료",
+      pending: "미완료",
+      back: "맵으로 돌아가기",
+      submit: "정답 확인",
+      checkOrder: "순서 확인",
+      clearOrder: "다시 고르기",
+      wrong: "아쉬워요! 하트가 1개 줄었어요. 단서를 다시 읽어 보세요.",
+      wrongNoHeart: "아쉬워요! 단서를 다시 읽고 도전해 보세요.",
+      portalLocked: "이 방의 퀘스트를 모두 풀면 다음 문이 열려요!",
+      portalOpen: (r) => `🚪 ${r} 포탈이 열렸어요! 이동하기`,
+      playerTag: "탐험가 키위",
+      lblScore: "최종 점수",
+      lblItems: "수집 보상",
+      lblHearts: "남은 하트",
+      keepExplore: "계속 둘러보기",
+      footnote: "※ JEJU CONNECT 프로토타입 v2.0 · 국가유산청 「국가무형유산 현황(2026.8.31. 기준)」 반영",
+      typeNames: { mcq: "객관식", ox: "O / X 퀴즈", short: "단답 입력", order: "순서 맞추기", code: "탈출 비밀번호" },
+      tanWinT: "유형유산 보물찾기 완주!",
+      tanWinB: "세계 유명 유산과 비교하며 제주의 독자적인 화산·생활 유산 보물 5개를 모두 모았어요!",
+      tanWinS: "현장 연계 안내: 성산일출봉 · 대포 주상절리대 · 제주 돌문화공원 · 만장굴(방문 전 운영 정보 확인)",
+      intWinT: "무형유산 방탈출 성공!",
+      intWinB: "ROOM 1~3의 열쇠와 비밀번호를 모두 풀어 탈출에 성공했어요! 해녀·망건장·탕건장은 지켜 가야 할 살아 있는 유산입니다.",
+      intWinS: "공식 참고: 국가유산청 「국가무형유산 현황(2026.8.31. 기준)」 — 망건장 보유자 2명·전승교육사 1명(제주 보유자 2명), 탕건장 보유자 1명·전승교육사 1명. 명예보유자·보유단체 없음."
+    },
+    en: {
+      title: "Jeju Heritage e-Learning",
+      sub: "Hidden JEJU · ZEP Treasure Hunt & Escape",
+      tanTitle: "Tangible Map (Treasure Hunt)",
+      tanSub: "World Comparison · 5 Treasures",
+      intTitle: "Intangible Map (Escape Room)",
+      intSub: "ROOM 1~3 · Keys & Code",
+      reset: "Reset",
+      hintBtn: "💡 Hint (-20pt)",
+      hintMove: "Move with arrow keys or the pad below",
+      hintNear: (n) => `✨ Near [${n}]! Tap the button below`,
+      interact: "Open Clue / Talk",
+      interactGo: (n) => `Open ${n}`,
+      quickGuide: "Walk close and press the button,\nor tap NPCs, chests & portals directly.",
+      done: "Done",
+      pending: "To do",
+      back: "Back to Map",
+      submit: "Check",
+      checkOrder: "Check Order",
+      clearOrder: "Reset",
+      wrong: "Not quite! -1 heart. Check the clue and try again.",
+      wrongNoHeart: "Not quite! Read the clue carefully.",
+      portalLocked: "Solve every quest in this room to unlock the portal!",
+      portalOpen: (r) => `🚪 Enter ${r}`,
+      playerTag: "Explorer Kiwi",
+      lblScore: "Final Score",
+      lblItems: "Collected",
+      lblHearts: "Hearts Left",
+      keepExplore: "Keep Exploring",
+      footnote: "※ JEJU CONNECT v2.0 · Data ref: Korea Heritage Service (2026.08.31)",
+      typeNames: { mcq: "Multiple Choice", ox: "True / False", short: "Short Answer", order: "Sequence", code: "Escape Code" },
+      tanWinT: "Treasure Hunt Complete!",
+      tanWinB: "You collected all 5 Jeju tangible heritage treasures by comparing them with global landmarks!",
+      tanWinS: "Real sites: Seongsan Ilchulbong · Jusangjeolli Cliff · Jeju Stone Park · Manjanggul",
+      intWinT: "Escape Room Cleared!",
+      intWinB: "You cleared ROOM 1~3 and unlocked the final gate! Living heritage needs our ongoing care.",
+      intWinS: "Official ref: Korea Heritage Service (2026.08.31) — Manggeonjang: 2 holders, 1 instructor; Tanggeonjang: 1 holder, 1 instructor."
+    },
+    zh: {
+      title: "济州文化遗产 e-学堂",
+      sub: "Hidden JEJU · ZEP风寻宝与密室逃脱",
+      tanTitle: "有形遗产地图（寻宝）",
+      tanSub: "世界遗产对比 · 5个宝箱",
+      intTitle: "无形遗产地图（密室逃脱）",
+      intSub: "ROOM 1~3 · 钥匙与密码",
+      reset: "重置",
+      hintBtn: "💡 提示 (-20分)",
+      hintMove: "用方向键或下方按钮移动探索者",
+      hintNear: (n) => `✨ 靠近【${n}】，点击下方按钮互动`,
+      interact: "查看线索 / 对话",
+      interactGo: (n) => `打开${n}`,
+      quickGuide: "靠近后点击按钮，\n或直接点击地图上的角色、宝箱、传送门。",
+      done: "已完成",
+      pending: "未完成",
+      back: "返回地图",
+      submit: "确认答案",
+      checkOrder: "检查顺序",
+      clearOrder: "重选",
+      wrong: "答错了，红心-1。再读一遍线索吧！",
+      wrongNoHeart: "再想想看，读一读线索吧！",
+      portalLocked: "完成本房间所有任务后传送门才会开启！",
+      portalOpen: (r) => `🚪 前往 ${r}`,
+      playerTag: "探索者Kiwi",
+      lblScore: "最终得分",
+      lblItems: "已收集",
+      lblHearts: "剩余红心",
+      keepExplore: "继续探索",
+      footnote: "※ JEJU CONNECT 原型 v2.0 · 参考韩国国家遗产厅(2026.8.31)",
+      typeNames: { mcq: "选择题", ox: "O / X 判断", short: "填空题", order: "排序题", code: "逃脱密码" },
+      tanWinT: "有形遗产寻宝通关！",
+      tanWinB: "通过对比世界知名遗产，你已集齐全部5个济州有形遗产宝箱！",
+      tanWinS: "实地推荐：城山日出峰 · 柱状节理带 · 济州石文化公园 · 万丈窟",
+      intWinT: "无形遗产密室逃脱成功！",
+      intWinB: "你已通关 ROOM 1~3 并解开最终密码！",
+      intWinS: "官方参考：国家遗产厅(2026.8.31) — 网巾匠保有者2·传承教育师1 / 宕巾匠保有者1·传承教育师1"
+    },
+    ja: {
+      title: "済州文化遺産 e-学び場",
+      sub: "Hidden JEJU · ZEP型 宝探し＆脱出",
+      tanTitle: "有形遺産マップ（宝探し）",
+      tanSub: "世界遺産比較 · 5つの宝",
+      intTitle: "無形遺産マップ（脱出）",
+      intSub: "ROOM 1~3 · カギ＆暗証番号",
+      reset: "リセット",
+      hintBtn: "💡 ヒント (-20点)",
+      hintMove: "矢印キーか下のボタンで移動しよう",
+      hintNear: (n) => `✨ [${n}] に到着！ボタンを押してね`,
+      interact: "手がかり / 会話",
+      interactGo: (n) => `${n}を開く`,
+      quickGuide: "近づいてボタンを押すか、\nNPC・宝箱・ポータルを直接タップ！",
+      done: "クリア",
+      pending: "未クリア",
+      back: "マップに戻る",
+      submit: "回答する",
+      checkOrder: "順番を確認",
+      clearOrder: "やり直す",
+      wrong: "おしい！ハートが1つ減りました。もう一度確認しよう。",
+      wrongNoHeart: "おしい！手がかりを読んで再挑戦してね。",
+      portalLocked: "この部屋のクエストを全てクリアすると扉が開きます！",
+      portalOpen: (r) => `🚪 ${r} へ移動`,
+      playerTag: "探検家キウイ",
+      lblScore: "最終スコア",
+      lblItems: "獲得済み",
+      lblHearts: "残りハート",
+      keepExplore: "探索を続ける",
+      footnote: "※ JEJU CONNECT v2.0 · 国家遺産庁資料(2026.8.31)反映",
+      typeNames: { mcq: "4択クイズ", ox: "O / X クイズ", short: "単語入力", order: "並び替え", code: "脱出コード" },
+      tanWinT: "有形遺産の宝探し制覇！",
+      tanWinB: "世界の遺産と比較しながら、済州の宝5つをすべて集めました！",
+      tanWinS: "現地案内：城山日出峰 · 柱状節理帯 · 済州石文化公園 · 万丈窟",
+      intWinT: "無形遺産の脱出成功！",
+      intWinB: "ROOM 1~3の謎と暗証番号を解いて脱出クリア！",
+      intWinS: "公式参考：国家遺産庁(2026.8.31) — 網巾匠 保有者2・伝承教育師1 / 宕巾匠 保有者1・伝承教育師1"
+    }
+  };
+
+  // ===== ROOMS & QUESTS =====
+  const GAME = {
+    tangible: {
+      rooms: [
+        {
+          id: "tr1", label: { ko: "성산·해안 구역", en: "Coast Zone", zh: "海岸区", ja: "海岸エリア" },
+          sky: "#1f8eb2", grass: "#68ab58", plaza: "#efe7d7",
+          portal: { x: 705, y: 250, to: 1, req: ["t0", "t1", "t2"] },
+          quests: [
+            {
+              id: "t0", x: 185, y: 175, emoji: "🌋", color: "#e67e22", pts: 120, type: "mcq", reward: "🌋 화산 보석",
+              short: { ko: "성산일출봉", en: "Seongsan", zh: "城山日出峰", ja: "城山日出峰" },
+              tag: { ko: "보물 1 · 그랜드캐니언 비교", en: "Treasure 1 · vs Grand Canyon", zh: "宝箱1 · 大峡谷对比", ja: "お宝1 · グランドキャニオン比較" },
+              title: { ko: "성산일출봉 vs 그랜드캐니언", en: "Seongsan vs Grand Canyon", zh: "城山日出峰 vs 大峡谷", ja: "城山日出峰 vs グランドキャニオン" },
+              clue: { ko: "미국 그랜드캐니언은 강물이 지층을 깎아(침식) 만든 협곡이다. 반면 성산일출봉은 얕은 바다 밑에서 마그마가 물을 만나 폭발하듯 솟아오른 수성화산 지형이다.", en: "The Grand Canyon was carved by river erosion. Seongsan rose from an explosive underwater volcanic eruption.", zh: "大峡谷由河流侵蚀形成，城山日出峰由浅海海底火山喷发形成。", ja: "グランドキャニオンは川の侵食、城山日出峰は海底火山の噴火でできました。" },
+              hint: { ko: "‘바다 밑 화산’과 ‘강물 침식’의 짝을 잘 찾아봐!", en: "Match underwater volcano with Seongsan.", zh: "对应“海底火山”和“河流侵蚀”。", ja: "「海底火山」と「川の侵食」の組み合わせ！" },
+              q: { ko: "두 유산의 형성 방식 차이로 알맞은 것은?", en: "Which accurately compares how they formed?", zh: "两者的形成差异是？", ja: "成り立ちの違いはどれ？" },
+              opts: {
+                ko: ["성산일출봉: 강물 침식 / 그랜드캐니언: 화산 분출", "성산일출봉: 바다 밑 화산 분출 / 그랜드캐니언: 강물 침식", "둘 다 빙하가 녹아 형성"],
+                en: ["Seongsan: erosion / Canyon: volcano", "Seongsan: underwater volcano / Canyon: river erosion", "Both formed by glaciers"],
+                zh: ["城山：侵蚀 / 大峡谷：火山", "城山：海底火山 / 大峡谷：河流侵蚀", "均为冰川形成"],
+                ja: ["城山：侵食 / 渓谷：火山", "城山：海底火山 / 渓谷：川の侵食", "どちらも氷河"]
+              },
+              ans: 1,
+              explain: { ko: "바다와 화산이 만나 빚어진 성산일출봉은 세계자연유산이야!", en: "Seongsan is a UNESCO tuff cone where sea met magma!", zh: "城山日出峰是罕见的火山凝灰丘！", ja: "海と火山が生んだ世界自然遺産！" }
+            },
+            {
+              id: "t1", x: 390, y: 315, emoji: "🪨", color: "#2980b9", pts: 100, type: "ox", reward: "💎 현무암 결정",
+              short: { ko: "주상절리대", en: "Jusangjeolli", zh: "柱状节理", ja: "柱状節理" },
+              tag: { ko: "보물 2 · 자이언츠 코즈웨이 비교", en: "Treasure 2 · vs Causeway", zh: "宝箱2 · 巨人堤道对比", ja: "お宝2 · 巨人堤道比較" },
+              title: { ko: "제주 주상절리대 vs 자이언츠 코즈웨이", en: "Jusangjeolli vs Causeway", zh: "柱状节理 vs 巨人堤道", ja: "柱状節理 vs ジャイアンツ・コーズウェイ" },
+              clue: { ko: "북아일랜드의 자이언츠 코즈웨이와 제주 주상절리대는 모두 뜨거운 현무암질 용암이 차가운 바다를 만나 급격히 식으면서 다각형 돌기둥으로 갈라져 생겼다.", en: "Both Northern Ireland's Giant's Causeway and Jeju's Jusangjeolli formed as hot basalt lava cooled rapidly into polygonal columns.", zh: "两处遗产都是炽热玄武岩熔岩遇海快速冷却收缩形成的多边形石柱。", ja: "どちらも熱い溶岩が海で急に冷えて縮み、多角形の石柱になりました。" },
+              hint: { ko: "사람이 깎은 게 아니라 자연의 ‘급속 냉각’이야.", en: "It's natural cooling, not carving.", zh: "是自然快速冷却。", ja: "自然の急冷却によるものです。" },
+              q: { ko: "O / X : 제주 주상절리대와 자이언츠 코즈웨이는 ‘같은 지질 원리(용암 급속 냉각)’로 만들어졌다.", en: "T/F: Both sites formed by the same process—rapid cooling of lava.", zh: "O/X：两处遗产都由熔岩快速冷却这一相同原理形成。", ja: "O/X：2つの遺産は同じ原理（溶岩の急冷）でできた。" },
+              ans: 0, // 0 = O, 1 = X
+              explain: { ko: "정답은 O! 멀리 떨어진 두 섬이 같은 화산 원리를 품고 있어.", en: "True! Two distant islands share the exact same geology.", zh: "正确！两座岛屿共享相同的火山地质奇观。", ja: "正解はO！同じ地質原理です。" }
+            },
+            {
+              id: "t2", x: 585, y: 175, emoji: "🧱", color: "#1d9a7f", pts: 120, type: "short", reward: "🛡️ 바람의 돌패",
+              short: { ko: "제주 밭담", en: "Stone Wall", zh: "济州石墙", ja: "済州の石垣" },
+              tag: { ko: "보물 3 · 해외 석축 비교", en: "Treasure 3 · Dry Wall", zh: "宝箱3 · 石墙对比", ja: "お宝3 · 石垣比較" },
+              title: { ko: "제주 밭담의 비밀", en: "Secret of Jeju Batdam", zh: "济州石墙的秘密", ja: "済州石垣の秘密" },
+              clue: { ko: "시멘트로 틈을 막아 쌓은 일반 성벽과 달리, 제주 돌담은 돌 사이에 일부러 구멍을 남겨 쌓는다. 그래야 제주의 거센 ‘OO’이 통과하면서 담장이 무너지지 않기 때문이다.", en: "Unlike cemented walls, Jeju walls leave gaps so fierce 'OO' (wind) passes through without knocking them down.", zh: "济州石墙故意留缝，让强‘风’穿过而不致倒塌。", ja: "済州の石垣は強い「風」を逃がすため隙間を残します。" },
+              hint: { ko: "제주 삼다(三多) 중 하나! ‘ㅂㄹ’", en: "Hint: W_ND", zh: "提示：风", ja: "ヒント：かぜ（風）" },
+              q: { ko: "빈칸에 들어갈 두 글자(또는 한 글자) 단어는?", en: "Type the missing word (English or Korean):", zh: "请输入空的词语：", ja: "空欄に入る言葉は？" },
+              accept: ["바람", "wind", "风", "風", "かぜ", "태풍"],
+              placeholder: { ko: "예: 바람", en: "e.g. wind", zh: "例如：风", ja: "例：風" },
+              explain: { ko: "‘바람’이 통과하는 구멍 덕분에 강한 태풍에도 끄떡없는 제주만의 지혜야.", en: "Yes, WIND passes right through Jeju's dry stone walls!", zh: "没错，正是“风”！", ja: "正解は「風」！島の知恵です。" }
+            }
+          ]
+        },
+        {
+          id: "tr2", label: { ko: "동굴·화산 오름 구역", en: "Lava Tube Zone", zh: "熔岩洞穴区", ja: "溶岩洞窟エリア" },
+          sky: "#156e8c", grass: "#58955c", plaza: "#dfd6cb",
+          portal: { x: 95, y: 250, to: 0, req: [] },
+          quests: [
+            {
+              id: "t3", x: 300, y: 185, emoji: "🕳️", color: "#5d6d7e", pts: 150, type: "order", reward: "🔦 용암 등불",
+              short: { ko: "만장굴", en: "Manjanggul", zh: "万丈窟", ja: "万丈窟" },
+              tag: { ko: "보물 4 · 하와이 용암동굴 비교", en: "Treasure 4 · Lava Tube", zh: "宝箱4 · 熔岩洞", ja: "お宝4 · 溶岩洞窟" },
+              title: { ko: "용암동굴이 만들어지는 순서!", en: "How Lava Tubes Form", zh: "熔岩洞穴形成顺序", ja: "溶岩洞窟ができる順番" },
+              clue: { ko: "제주 만장굴과 하와이 서스턴 용암동굴은 똑같이 ‘화산 분출 → 겉면 용암이 먼저 식어 굳음 → 안쪽 뜨거운 용암이 계속 흘러 빠져나감 → 빈 동굴 완성’ 순서로 만들어졌다.", en: "Like Hawaii's lava tubes: eruption → outer surface cools & hardens → inner lava drains out → hollow tube remains.", zh: "顺序：火山喷发 → 表面冷却硬化 → 内部岩浆流出 → 形成空洞。", ja: "噴火→表面が冷えて固まる→中の溶岩が流れる→空洞ができる。" },
+              hint: { ko: "처음은 ‘분출’, 마지막은 ‘빈 동굴’!", en: "Start with eruption, end with hollow cave.", zh: "从喷发开始，以空洞结束。", ja: "最初は噴火、最後は空洞！" },
+              q: { ko: "아래 4단계를 올바른 순서대로 눌러 배열해 봐!", en: "Tap the 4 steps in the correct order:", zh: "请按正确顺序点击4个步骤：", ja: "4つの手順を正しい順番でタップ！" },
+              steps: {
+                ko: ["화산 분출", "겉면이 식어 굳음", "안쪽 용암이 흘러나감", "빈 동굴 완성"],
+                en: ["Eruption", "Surface hardens", "Inner lava drains", "Hollow cave forms"],
+                zh: ["火山喷发", "表面硬化", "内部岩浆流出", "形成空洞"],
+                ja: ["火山噴火", "表面が固まる", "中の溶岩が流れる", "空洞が完成"]
+              },
+              ansOrder: [0, 1, 2, 3],
+              explain: { ko: "완벽해! 자연이 깎은 게 아니라 용암이 빠져나간 자리라는 게 포인트야.", en: "Perfect sequence!", zh: "顺序完全正确！", ja: "完璧な順番です！" }
+            },
+            {
+              id: "t4", x: 545, y: 295, emoji: "⛰️", color: "#8e44ad", pts: 150, type: "mcq", reward: "👑 탐험 왕관",
+              short: { ko: "한라산", en: "Hallasan", zh: "汉拿山", ja: "漢拏山" },
+              tag: { ko: "보물 5 · 후지산 비교", en: "Treasure 5 · vs Mt. Fuji", zh: "宝箱5 · 富士山对比", ja: "お宝5 · 富士山比較" },
+              title: { ko: "한라산 vs 후지산 화산 비교", en: "Hallasan vs Mt. Fuji", zh: "汉拿山 vs 富士山", ja: "漢拏山 vs 富士山" },
+              clue: { ko: "일본 후지산은 경사가 가파른 원뿔 모양(성층화산)이 특징인 반면, 한라산은 비교적 완만하게 펼쳐진 방패 모양(순상화산)에 가깝고 정상에 화구호 백록담이 있다.", en: "Mt. Fuji is a steep cone (stratovolcano). Hallasan is a broader shield-like volcano crowned by Baengnokdam crater lake.", zh: "富士山坡陡呈圆锥形，汉拿山坡缓呈盾状，山顶有白鹿潭。", ja: "富士山は急な円錐形、漢拏山はなだらかな盾状火山で山頂に白鹿潭があります。" },
+              hint: { ko: "넓고 완만한 ‘방패’ 모양!", en: "Think of a broad shield shape.", zh: "像宽缓的盾牌。", ja: "なだらかな「盾」の形！" },
+              q: { ko: "후지산과 비교했을 때 한라산의 형태적 특징으로 맞는 것은?", en: "How does Hallasan's shape compare to Mt. Fuji?", zh: "与富士山相比，汉拿山的外形特点是？", ja: "富士山と比べた漢拏山の特徴は？" },
+              opts: {
+                ko: ["후지산보다 뾰족한 피라미드 모양", "비교적 완만한 방패 모양에 정상 화구호(백록담) 보유", "바다 아래로만 잠겨 있는 평지"],
+                en: ["Sharper pyramid than Mt. Fuji", "Broader shield shape with Baengnokdam lake at the summit", "Completely flat under the sea"],
+                zh: ["比富士山更尖锐", "坡度较缓的盾状并有山顶湖白鹿潭", "完全沉在海底的平地"],
+                ja: ["富士山より尖った形", "なだらかな盾状で山頂に白鹿潭がある", "海の下の平地"]
+              },
+              ans: 1,
+              explain: { ko: "마지막 보물까지 모두 찾았어! 이제 황금 보물함을 열어 봐!", en: "All 5 treasures found!", zh: "集齐全部5个宝箱！", ja: "5つの宝をすべて発見！" }
+            }
+          ]
+        }
+      ]
+    },
+    intangible: {
+      rooms: [
+        {
+          id: "ir1", label: { ko: "ROOM 1 · 해녀의 불턱", en: "ROOM 1 · Haenyeo", zh: "ROOM 1 · 海女", ja: "ROOM 1 · 海女" },
+          sky: "#146c8e", grass: "#639e6d", plaza: "#dae7ea",
+          portal: { x: 705, y: 250, to: 1, req: ["i0", "i1"] },
+          quests: [
+            {
+              id: "i0", x: 245, y: 270, emoji: "🔥", color: "#d35400", pts: 100, type: "ox", reward: "🗝️ 열쇠 ①",
+              short: { ko: "불턱", en: "Bulteok", zh: "火塘", ja: "ブルトク" },
+              tag: { ko: "ROOM 1 · 단서 ① (숫자 2)", en: "ROOM 1 · Clue ① (Digit 2)", zh: "ROOM 1 · 线索① (数字2)", ja: "ROOM 1 · 手がかり① (数字2)" },
+              title: { ko: "해녀의 사랑방 ‘불턱’", en: "Haenyeo Hearth 'Bulteok'", zh: "海女的聚会地“火塘”", ja: "海女の集い場「ブルトク」" },
+              clue: { ko: "해녀들은 물질 전후에 돌담으로 둘러싼 ‘불턱’에 모여 몸을 녹이고, 파도·물때·안전 정보를 함께 나눈다. (탈출 첫 번째 숫자 기억하기: 2)", en: "At the stone-walled Bulteok hearth, Haenyeo warm up and share tide & safety info. (First escape digit: 2)", zh: "海女在石墙火塘旁取暖并共享安全信息。（逃脱第1位数字：2）", ja: "ブルトクで暖まり海の安全情報を共有します。（脱出コード1桁目：2）" },
+              hint: { ko: "불턱은 혼자가 아니라 함께 지키는 안전 공간이야.", en: "It's a shared safety shelter.", zh: "是共同守护的安全空间。", ja: "みんなで共有する場所です。" },
+              q: { ko: "O / X : ‘불턱’은 해녀들이 몸을 녹이며 바다 상태와 안전 정보를 나누던 공동체 공간이다.", en: "T/F: Bulteok is a communal space where Haenyeo warm up and share sea safety info.", zh: "O/X：火塘是海女取暖并分享海况安全信息的共同体空间。", ja: "O/X：ブルトクは海女が暖まり海の情報を共有する空間だ。" },
+              ans: 0,
+              explain: { ko: "맞아! 첫 번째 탈출 비밀번호 숫자는 [ 2 ]야. 꼭 기억해 둬!", en: "Correct! Escape digit #1 is [ 2 ]!", zh: "正确！第1位密码数字是【2】！", ja: "正解！コード1桁目は【2】！" }
+            },
+            {
+              id: "i1", x: 505, y: 195, emoji: "🐚", color: "#1a7d9f", pts: 120, type: "mcq", reward: "🌊 바다의 지혜",
+              short: { ko: "바다 규칙", en: "Sea Rules", zh: "海洋规则", ja: "海のルール" },
+              tag: { ko: "ROOM 1 · 탈출 문 열기", en: "ROOM 1 · Unlock Door", zh: "ROOM 1 · 解锁门", ja: "ROOM 1 · 扉を開ける" },
+              title: { ko: "지속 가능한 바다 공동체", en: "Sustainable Sea Rules", zh: "可持续的海洋规则", ja: "持続可能な海のルール" },
+              clue: { ko: "해녀들은 어린 전복이나 산란기 해산물은 잡지 않고 남겨 둔다. ‘오늘 다 잡지 않고 내일과 다음 세대를 위해 남기는 규칙’이 해녀문화의 핵심이다.", en: "Haenyeo leave young abalone and protect spawning seasons for future generations.", zh: "海女不捕捞幼贝，为下一代守护海洋。", ja: "稚貝を残し次世代へ海をつなぐのがルールです。" },
+              hint: { ko: "함께 오래오래 살아가는 방법!", en: "Think sustainability.", zh: "可持续发展。", ja: "持続可能な暮らし方。" },
+              q: { ko: "해녀 공동체가 어린 해산물 채취를 금하는 가장 큰 이유는?", en: "Why do Haenyeo forbid harvesting young seafood?", zh: "海女禁止捕捞幼贝的原因是？", ja: "稚貝を採らない最大の理由は？" },
+              opts: {
+                ko: ["사진 찍기 좋게 바다가 비어 보이게 하려고", "바다 생태계를 지키고 다음 세대에도 지속 가능한 물질을 이어가려고", "무거워서 들기 싫기 때문에"],
+                en: ["For empty beach photos", "To protect ecosystems and keep the sea sustainable", "Because they're too heavy"],
+                zh: ["为了拍空荡荡的海", "保护生态并可持续传承", "因为太重"],
+                ja: ["写真のため", "生態系を守り次世代へ続けるため", "重いから"]
+              },
+              ans: 1,
+              explain: { ko: "ROOM 1 클리어! 오른쪽 초록 포탈이 열렸어 → ROOM 2로 가자!", en: "ROOM 1 cleared! Right portal unlocked!", zh: "ROOM 1通关！右侧传送门已开启！", ja: "ROOM 1クリア！右のポータルが開いた！" }
+            }
+          ]
+        },
+        {
+          id: "ir2", label: { ko: "ROOM 2 · 망건장 공방", en: "ROOM 2 · Manggeon", zh: "ROOM 2 · 网巾坊", ja: "ROOM 2 · 網巾工房" },
+          sky: "#475978", grass: "#798c6f", plaza: "#ece2cf",
+          portal: { x: 705, y: 250, to: 2, req: ["i2", "i3"] },
+          quests: [
+            {
+              id: "i2", x: 255, y: 205, emoji: "🧵", color: "#8e44ad", pts: 120, type: "short", reward: "🗝️ 열쇠 ②",
+              short: { ko: "말총 재료", en: "Horsehair", zh: "马毛材料", ja: "馬毛素材" },
+              tag: { ko: "ROOM 2 · 단서 ② (숫자 1)", en: "ROOM 2 · Clue ② (Digit 1)", zh: "ROOM 2 · 线索② (数字1)", ja: "ROOM 2 · 手がかり② (数字1)" },
+              title: { ko: "망건장 · 2~3개월 손끝의 재료", en: "Manggeonjang Material", zh: "网巾匠的核心材料", ja: "網巾匠の材料" },
+              clue: { ko: "‘망건’은 갓을 쓰기 전 상투 머리가 흘러내리지 않게 두르는 띠다. 말의 갈기나 꼬리털인 ‘OO’을 한 올씩 엮어 2~3개월이 걸린다. 국가유산청(2026.8.31.) 기준 보유자는 2명(제주), 전승교육사는 1명뿐이다. (탈출 두 번째 숫자: 1)", en: "Manggeon uses 'horsehair' (말총). Only 2 holders & 1 instructor remain (2026.8.31). (Escape digit #2: 1)", zh: "网巾使用“马毛”编织。仅剩保有者2名、传承教育师1名。（第2位数字：1）", ja: "網巾は「馬毛（말총）」で編みます。保有者2・伝承教育師1のみ。（コード2桁目：1）" },
+              hint: { ko: "말의 갈기·꼬리털! ‘ㅁㅊ’", en: "Hair from a horse.", zh: "马的毛。", ja: "馬の毛（2文字）。" },
+              q: { ko: "망건과 탕건의 주재료인 두 글자 단어는?", en: "What is the main material of Manggeon & Tanggeon?", zh: "网巾和宕巾的主要材料是？", ja: "網巾・宕巾の主な材料は？" },
+              accept: ["말총", "horsehair", "马毛", "馬毛"],
+              placeholder: { ko: "예: 말총", en: "e.g. horsehair", zh: "例如：马毛", ja: "例：馬毛" },
+              explain: { ko: "정답은 ‘말총’! 두 번째 비밀번호 숫자는 [ 1 ]이야!", en: "Right! Escape digit #2 is [ 1 ]!", zh: "正确！第2位密码数字是【1】！", ja: "正解！コード2桁目は【1】！" }
+            },
+            {
+              id: "i3", x: 505, y: 300, emoji: "🧶", color: "#9b59b6", pts: 150, type: "order", reward: "🎀 정성의 손끝",
+              short: { ko: "제작 순서", en: "Weaving Step", zh: "制作顺序", ja: "制作手順" },
+              tag: { ko: "ROOM 2 · 공정 맞추기", en: "ROOM 2 · Craft Order", zh: "ROOM 2 · 工艺排序", ja: "ROOM 2 · 工程並び替え" },
+              title: { ko: "망건이 완성되기까지의 순서", en: "Manggeon Craft Sequence", zh: "网巾制作步骤", ja: "網巾の制作工程" },
+              clue: { ko: "장인은 먼저 좋은 말총을 골라 다듬은 뒤 → 한 올씩 엮어 편자(틀)를 만들고 → 망건골에 씌워 모양을 잡고 → 완성한다.", en: "Select horsehair → weave base rows → shape on frame → finish.", zh: "挑选马毛 → 逐根编织 → 上模具定型 → 完成。", ja: "馬毛を選ぶ→一筋ずつ編む→型にはめて整える→完成。" },
+              hint: { ko: "재료 고르기부터 시작해 봐!", en: "Start by selecting horsehair.", zh: "从挑选材料开始。", ja: "材料選びから！" },
+              q: { ko: "망건 제작 과정을 올바른 순서로 눌러 봐!", en: "Tap the steps in order:", zh: "按正确顺序点击：", ja: "正しい順番でタップ！" },
+              steps: {
+                ko: ["말총 고르기·다듬기", "한 올씩 엮기", "망건골에 모양 잡기", "망건 완성"],
+                en: ["Select horsehair", "Weave strands", "Shape on frame", "Finish band"],
+                zh: ["挑选马毛", "逐根编织", "模具定型", "网巾完成"],
+                ja: ["馬毛選び", "一筋ずつ編む", "型で整える", "網巾完成"]
+              },
+              ansOrder: [0, 1, 2, 3],
+              explain: { ko: "ROOM 2 클리어! 이제 마지막 ROOM 3(탕건장) 포탈이 열렸어!", en: "ROOM 2 cleared! Final portal open!", zh: "ROOM 2通关！最后传送门已开！", ja: "ROOM 2クリア！最終ルームへ！" }
+            }
+          ]
+        },
+        {
+          id: "ir3", label: { ko: "ROOM 3 · 탕건장 탈출문", en: "ROOM 3 · Exit", zh: "ROOM 3 · 出口", ja: "ROOM 3 · 出口" },
+          sky: "#34495e", grass: "#697e6b", plaza: "#e6e0d2",
+          portal: null,
+          quests: [
+            {
+              id: "i4", x: 400, y: 215, emoji: "🔐", color: "#c0392b", pts: 200, type: "code", reward: "🏆 탈출 성공!",
+              short: { ko: "탈출 금고", en: "Escape Lock", zh: "逃脱密码锁", ja: "脱出ロック" },
+              tag: { ko: "FINAL · 3자리 비밀번호", en: "FINAL · 3-Digit Code", zh: "最终关 · 3位密码", ja: "最終 · 3桁コード" },
+              title: { ko: "탕건장의 마지막 잠금장치", en: "Tanggeonjang Final Lock", zh: "宕巾匠最终密码锁", ja: "宕巾匠の最終ロック" },
+              clue: { ko: "국가유산청 「국가무형유산 현황(2026.8.31.)」 기준:\n① ROOM 1에서 얻은 숫자 (망건장 보유자 수): 2\n② ROOM 2에서 얻은 숫자 (망건장 전승교육사 수): 1\n③ 탕건장 보유자 수: 1\n→ 세 숫자를 순서대로 입력하면 탈출문이 열린다!", en: "From KHS (2026.8.31):\n① Manggeonjang holders: 2\n② Manggeonjang instructor: 1\n③ Tanggeonjang holder: 1\nEnter the 3-digit code!", zh: "国家遗产厅(2026.8.31)：\n① 网巾匠保有者：2\n② 网巾匠传承教育师：1\n③ 宕巾匠保有者：1\n输入3位密码！", ja: "国家遺産庁(2026.8.31)：\n① 網巾匠 保有者：2\n② 網巾匠 伝承教育師：1\n③ 宕巾匠 保有者：1\n3桁を入力！" },
+              hint: { ko: "2, 1, 1을 이어 붙이면...?", en: "Combine 2, 1, 1!", zh: "2、1、1连起来！", ja: "2・1・1！" },
+              q: { ko: "3자리 탈출 비밀번호를 입력해 줘!", en: "Enter the 3-digit escape code:", zh: "请输入3位逃脱密码：", ja: "3桁の暗証番号を入力：" },
+              accept: ["211"],
+              placeholder: { ko: "예: 000", en: "e.g. 000", zh: "例如：000", ja: "例：000" },
+              explain: { ko: "철컥! 탈출문이 활짝 열렸어! 탕건장은 보유자 1명·전승교육사 1명뿐이라 우리가 계속 기억하고 알려야 해.", en: "CLICK! The final escape gate is unlocked!", zh: "咔哒！逃脱之门打开了！", ja: "ガチャリ！脱出ゲート開通！" }
+            }
+          ]
+        }
+      ]
+    }
+  };
+
+  // ===== STATE =====
+  let lang = "ko";
+  let currentMap = "tangible";
+  let currentRoomIdx = 0;
+  let score = 0;
+  let hearts = 3;
+  const player = { x: 400, y: 385, speed: 3.3, bob: 0, moving: false };
+  const keysHeld = { up: false, down: false, left: false, right: false };
+  let activeQuest = null;
+  let nearQuest = null;
+  let nearPortal = false;
+  let animT = 0;
+  let orderPicked = [];
+  let hintUsedFor = {};
+
+  function lsGet(k, def) { try { const v = localStorage.getItem(k); return v === null ? def : v; } catch { return def; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, String(v)); } catch {} }
+  function isDone(id) { return lsGet("jh2_done_" + id, "0") === "1"; }
+  function setDone(id) { lsSet("jh2_done_" + id, "1"); }
+  function loadStats() {
+    score = parseInt(lsGet("jh2_score", "0"), 10) || 0;
+    hearts = parseInt(lsGet("jh2_hearts", "3"), 10);
+    if (isNaN(hearts) || hearts < 0) hearts = 3;
+  }
+  function saveStats() { lsSet("jh2_score", score); lsSet("jh2_hearts", hearts); }
+  function allQuests(mapKey) { return GAME[mapKey].rooms.flatMap(r => r.quests); }
+  function doneCount(mapKey) { return allQuests(mapKey).filter(q => isDone(q.id)).length; }
+  function portalUnlocked(portal) { return !portal.req || portal.req.every(id => isDone(id)); }
+
+  // ===== DOM =====
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+  const toastEl = document.getElementById("toast");
+  const hintPill = document.getElementById("hint-pill");
+  const interactBtn = document.getElementById("interact-btn");
+  const hudRoom = document.getElementById("hud-room");
+  const hudScore = document.getElementById("hud-score");
+  const hudHearts = document.getElementById("hud-hearts");
+  const hudInv = document.getElementById("hud-inv");
+  const roomNav = document.getElementById("room-nav");
+  const chipsEl = document.getElementById("chips");
+
+  const modalBackdrop = document.getElementById("modal-backdrop");
+  const modalTag = document.getElementById("modal-tag");
+  const modalTitle = document.getElementById("modal-title");
+  const modalClue = document.getElementById("modal-clue");
+  const modalTypeLabel = document.getElementById("modal-type-label");
+  const hintBtn = document.getElementById("hint-btn");
+  const hintText = document.getElementById("hint-text");
+  const modalQ = document.getElementById("modal-q");
+  const quizBody = document.getElementById("quiz-body");
+  const modalFeedback = document.getElementById("modal-feedback");
+  const rewardBox = document.getElementById("reward-box");
+  const modalNext = document.getElementById("modal-next");
+
+  const completeBackdrop = document.getElementById("complete-backdrop");
+
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2300);
+  }
+
+  // ===== SYNC UI =====
+  function syncUI() {
+    const t = UI[lang];
+    document.getElementById("ui-title").textContent = t.title;
+    document.getElementById("ui-sub").textContent = t.sub;
+    document.getElementById("tab-tan-title").textContent = t.tanTitle;
+    document.getElementById("tab-tan-sub").textContent = t.tanSub;
+    document.getElementById("tab-int-title").textContent = t.intTitle;
+    document.getElementById("tab-int-sub").textContent = t.intSub;
+    document.getElementById("reset-btn").textContent = t.reset;
+    hintBtn.textContent = t.hintBtn;
+    document.getElementById("quick-guide").innerHTML = t.quickGuide.replace("\n", "<br>");
+    document.getElementById("ui-footnote").textContent = t.footnote;
+    modalNext.textContent = t.back;
+    document.getElementById("complete-close").textContent = t.keepExplore;
+
+    document.querySelectorAll(".lang-btn").forEach(b => b.classList.toggle("active", b.dataset.lang === lang));
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.map === currentMap));
+
+    const room = GAME[currentMap].rooms[currentRoomIdx];
+    hudRoom.textContent = room.label[lang];
+    hudRoom.classList.toggle("int", currentMap === "intangible");
+    hudScore.textContent = score;
+    hudHearts.textContent = hearts;
+
+    // Inventory icons
+    hudInv.innerHTML = "";
+    allQuests(currentMap).forEach(q => {
+      const sp = document.createElement("span");
+      sp.className = "inv-slot" + (isDone(q.id) ? " got" : "");
+      sp.textContent = q.emoji;
+      hudInv.appendChild(sp);
+    });
+
+    // Room nav buttons
+    roomNav.innerHTML = "";
+    GAME[currentMap].rooms.forEach((r, idx) => {
+      const b = document.createElement("button");
+      const reqMet = idx === 0 || (GAME[currentMap].rooms[idx - 1].portal ? portalUnlocked(GAME[currentMap].rooms[idx - 1].portal) : true);
+      b.className = "rnav-btn" + (idx === currentRoomIdx ? " active" : "") + (!reqMet ? " locked" : "");
+      b.textContent = (!reqMet ? "🔒 " : "") + r.label[lang];
+      b.addEventListener("click", () => {
+        if (!reqMet && currentMap === "intangible") {
+          showToast(t.portalLocked);
+          return;
+        }
+        currentRoomIdx = idx;
+        player.x = 400; player.y = 385;
+        syncUI();
+      });
+      roomNav.appendChild(b);
+    });
+
+    // Room quest chips
+    chipsEl.innerHTML = "";
+    room.quests.forEach(q => {
+      const d = isDone(q.id);
+      const b = document.createElement("button");
+      b.className = "chip" + (d ? " done" : "");
+      b.innerHTML = `<strong>${q.emoji} ${q.short[lang]}</strong><span>${d ? "✓ " + t.done : t.pending + " · +" + q.pts}</span>`;
+      b.addEventListener("click", () => openQuest(q));
+      chipsEl.appendChild(b);
+    });
+  }
+
+  // ===== QUEST MODAL =====
+  function markSolved(q) {
+    const t = UI[lang];
+    const first = !isDone(q.id);
+    if (first) {
+      setDone(q.id);
+      score += q.pts;
+      saveStats();
+      spawnConfetti(q.x, q.y, 42);
+      playChime("ok");
+      showToast(`+${q.pts} · ${q.reward}`);
+    }
+    modalFeedback.className = "feedback show ok";
+    modalFeedback.textContent = q.explain[lang];
+    rewardBox.className = "reward-box show";
+    rewardBox.textContent = `🎁 ${q.reward}  (+${q.pts}pt)`;
+    modalNext.classList.add("show");
+    syncUI();
+  }
+
+  function markWrong() {
+    const t = UI[lang];
+    playChime("no");
+    if (hearts > 0) { hearts -= 1; saveStats(); syncUI(); modalFeedback.textContent = t.wrong; }
+    else { modalFeedback.textContent = t.wrongNoHeart; }
+    modalFeedback.className = "feedback show no";
+  }
+
+  function openQuest(q) {
+    activeQuest = q;
+    const t = UI[lang];
+    modalTag.textContent = q.tag[lang];
+    modalTitle.textContent = `${q.emoji} ${q.title[lang]}`;
+    modalClue.textContent = q.clue[lang];
+    modalTypeLabel.textContent = t.typeNames[q.type] + ` · +${q.pts}pt`;
+    hintText.textContent = q.hint[lang];
+    hintText.classList.toggle("show", !!hintUsedFor[q.id]);
+    modalQ.textContent = q.q[lang];
+    modalFeedback.className = "feedback"; modalFeedback.textContent = "";
+    rewardBox.className = "reward-box"; rewardBox.textContent = "";
+    modalNext.classList.remove("show");
+    quizBody.innerHTML = "";
+
+    const already = isDone(q.id);
+
+    if (q.type === "mcq") {
+      const box = document.createElement("div"); box.className = "options";
+      q.opts[lang].forEach((lbl, idx) => {
+        const btn = document.createElement("button"); btn.className = "opt-btn"; btn.textContent = lbl;
+        if (already && idx === q.ans) btn.classList.add("correct");
+        btn.addEventListener("click", () => {
+          if (modalNext.classList.contains("show")) return;
+          box.querySelectorAll(".opt-btn").forEach(x => x.classList.remove("wrong"));
+          if (idx === q.ans) { btn.classList.add("correct"); markSolved(q); }
+          else { btn.classList.add("wrong"); markWrong(); }
+        });
+        box.appendChild(btn);
+      });
+      quizBody.appendChild(box);
+    }
+    else if (q.type === "ox") {
+      const grid = document.createElement("div"); grid.className = "ox-grid";
+      [["O", 0, "o"], ["X", 1, "x"]].forEach(([sym, val, cls]) => {
+        const btn = document.createElement("button"); btn.className = `ox-btn ${cls}`; btn.textContent = sym;
+        if (already && val === q.ans) btn.classList.add("correct");
+        btn.addEventListener("click", () => {
+          if (modalNext.classList.contains("show")) return;
+          grid.querySelectorAll(".ox-btn").forEach(x => x.classList.remove("wrong"));
+          if (val === q.ans) { btn.classList.add("correct"); markSolved(q); }
+          else { btn.classList.add("wrong"); markWrong(); }
+        });
+        grid.appendChild(btn);
+      });
+      quizBody.appendChild(grid);
+    }
+    else if (q.type === "short" || q.type === "code") {
+      const form = document.createElement("form"); form.className = "short-form";
+      const inp = document.createElement("input"); inp.className = "short-input";
+      inp.placeholder = q.placeholder[lang];
+      if (q.type === "code") inp.inputMode = "numeric";
+      const sub = document.createElement("button"); sub.className = "short-submit"; sub.type = "submit"; sub.textContent = t.submit;
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (modalNext.classList.contains("show")) return;
+        const val = inp.value.trim().toLowerCase();
+        if (q.accept.some(a => a.toLowerCase() === val)) markSolved(q);
+        else markWrong();
+      });
+      form.appendChild(inp); form.appendChild(sub);
+      quizBody.appendChild(form);
+    }
+    else if (q.type === "order") {
+      orderPicked = [];
+      const pickedEl = document.createElement("div"); pickedEl.className = "order-picked";
+      const poolEl = document.createElement("div"); poolEl.className = "order-pool";
+      const acts = document.createElement("div"); acts.className = "order-actions";
+      const steps = q.steps[lang];
+      const shuffled = [2, 0, 3, 1]; // deterministic scrambled order
+
+      function renderOrder() {
+        pickedEl.innerHTML = "";
+        orderPicked.forEach((si, pos) => {
+          const tg = document.createElement("span"); tg.className = "order-tag";
+          tg.textContent = `${pos + 1}. ${steps[si]}`;
+          tg.addEventListener("click", () => { orderPicked.splice(pos, 1); renderOrder(); });
+          pickedEl.appendChild(tg);
+        });
+        poolEl.querySelectorAll(".order-chip").forEach(c => {
+          c.classList.toggle("used", orderPicked.includes(Number(c.dataset.si)));
+        });
+      }
+      shuffled.forEach(si => {
+        const ch = document.createElement("button"); ch.className = "order-chip"; ch.dataset.si = si;
+        ch.textContent = steps[si];
+        ch.addEventListener("click", () => {
+          if (orderPicked.includes(si) || modalNext.classList.contains("show")) return;
+          orderPicked.push(si); renderOrder();
+        });
+        poolEl.appendChild(ch);
+      });
+      const chk = document.createElement("button"); chk.className = "short-submit"; chk.textContent = t.checkOrder;
+      chk.addEventListener("click", () => {
+        if (modalNext.classList.contains("show")) return;
+        const ok = orderPicked.length === q.ansOrder.length && orderPicked.every((v, i) => v === q.ansOrder[i]);
+        if (ok) markSolved(q); else markWrong();
+      });
+      const clr = document.createElement("button"); clr.className = "order-chip"; clr.textContent = t.clearOrder;
+      clr.addEventListener("click", () => { orderPicked = []; renderOrder(); });
+      acts.appendChild(clr); acts.appendChild(chk);
+      quizBody.appendChild(pickedEl); quizBody.appendChild(poolEl); quizBody.appendChild(acts);
+    }
+
+    if (already) {
+      modalFeedback.className = "feedback show ok";
+      modalFeedback.textContent = q.explain[lang];
+      rewardBox.className = "reward-box show";
+      rewardBox.textContent = `🎁 ${q.reward}  (+${q.pts}pt)`;
+      modalNext.classList.add("show");
+    }
+    modalBackdrop.classList.add("open");
+  }
+
+  hintBtn.addEventListener("click", () => {
+    if (!activeQuest) return;
+    if (!hintUsedFor[activeQuest.id]) {
+      hintUsedFor[activeQuest.id] = true;
+      score = Math.max(0, score - 20);
+      saveStats();
+      syncUI();
+    }
+    hintText.classList.add("show");
+  });
+
+  function closeQuest() {
+    modalBackdrop.classList.remove("open");
+    const total = allQuests(currentMap).length;
+    if (doneCount(currentMap) === total && !isDone("win_" + currentMap)) {
+      setDone("win_" + currentMap);
+      playChime("win");
+      spawnConfetti(400, 220, 75);
+      showComplete(currentMap);
+    }
+    activeQuest = null;
+  }
+
+  function showComplete(mk) {
+    const t = UI[lang];
+    document.getElementById("complete-emoji").textContent = mk === "tangible" ? "🏆" : "🗝️";
+    document.getElementById("complete-title").textContent = mk === "tangible" ? t.tanWinT : t.intWinT;
+    document.getElementById("complete-body").textContent = mk === "tangible" ? t.tanWinB : t.intWinB;
+    document.getElementById("complete-source").textContent = mk === "tangible" ? t.tanWinS : t.intWinS;
+    document.getElementById("sum-score").textContent = score;
+    document.getElementById("sum-items").textContent = `${doneCount(mk)}/${allQuests(mk).length}`;
+    document.getElementById("sum-hearts").textContent = hearts;
+    document.getElementById("lbl-score").textContent = t.lblScore;
+    document.getElementById("lbl-items").textContent = t.lblItems;
+    document.getElementById("lbl-hearts").textContent = t.lblHearts;
+    completeBackdrop.classList.add("open");
+  }
+
+  document.getElementById("modal-close").addEventListener("click", closeQuest);
+  modalNext.addEventListener("click", closeQuest);
+  modalBackdrop.addEventListener("click", (e) => { if (e.target === modalBackdrop) closeQuest(); });
+  document.getElementById("complete-close").addEventListener("click", () => completeBackdrop.classList.remove("open"));
+  completeBackdrop.addEventListener("click", (e) => { if (e.target === completeBackdrop) completeBackdrop.classList.remove("open"); });
+
+  document.querySelectorAll(".tab-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      currentMap = btn.dataset.map;
+      currentRoomIdx = 0;
+      player.x = 400; player.y = 385;
+      syncUI();
+    });
+  });
+  document.querySelectorAll(".lang-btn").forEach(btn => {
+    btn.addEventListener("click", () => { lang = btn.dataset.lang; syncUI(); });
+  });
+  document.getElementById("reset-btn").addEventListener("click", () => {
+    try {
+      Object.keys(localStorage).forEach(k => { if (k.startsWith("jh2_")) localStorage.removeItem(k); });
+    } catch {}
+    score = 0; hearts = 3; currentRoomIdx = 0; hintUsedFor = {};
+    player.x = 400; player.y = 385;
+    syncUI();
+    showToast("처음부터 다시 시작!");
+  });
+
+  function usePortal(portal) {
+    if (!portalUnlocked(portal)) {
+      playChime("no");
+      showToast(UI[lang].portalLocked);
+      return;
+    }
+    playChime("door");
+    currentRoomIdx = portal.to;
+    player.x = portal.to > 0 ? 180 : 620;
+    player.y = 260;
+    syncUI();
+    showToast(GAME[currentMap].rooms[currentRoomIdx].label[lang]);
+  }
+
+  function triggerInteract() {
+    if (nearQuest) openQuest(nearQuest);
+    else if (nearPortal) {
+      const p = GAME[currentMap].rooms[currentRoomIdx].portal;
+      if (p) usePortal(p);
+    }
+  }
+  interactBtn.addEventListener("click", triggerInteract);
+
+  canvas.addEventListener("click", (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const cx = (e.clientX - rect.left) * (canvas.width / rect.width);
+    const cy = (e.clientY - rect.top) * (canvas.height / rect.height);
+    const room = GAME[currentMap].rooms[currentRoomIdx];
+    for (const q of room.quests) {
+      if (Math.hypot(cx - q.x, cy - q.y) < 52) { openQuest(q); return; }
+    }
+    if (room.portal && Math.hypot(cx - room.portal.x, cy - room.portal.y) < 54) {
+      usePortal(room.portal);
+    }
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (modalBackdrop.classList.contains("open") || completeBackdrop.classList.contains("open")) {
+      if (e.key === "Escape") { closeQuest(); completeBackdrop.classList.remove("open"); }
+      return;
+    }
+    const k = e.key.toLowerCase();
+    if (k === "arrowup" || k === "w") { keysHeld.up = true; e.preventDefault(); }
+    if (k === "arrowdown" || k === "s") { keysHeld.down = true; e.preventDefault(); }
+    if (k === "arrowleft" || k === "a") { keysHeld.left = true; e.preventDefault(); }
+    if (k === "arrowright" || k === "d") { keysHeld.right = true; e.preventDefault(); }
+    if (k === " " || k === "enter") { triggerInteract(); e.preventDefault(); }
+  });
+  window.addEventListener("keyup", (e) => {
+    const k = e.key.toLowerCase();
+    if (k === "arrowup" || k === "w") keysHeld.up = false;
+    if (k === "arrowdown" || k === "s") keysHeld.down = false;
+    if (k === "arrowleft" || k === "a") keysHeld.left = false;
+    if (k === "arrowright" || k === "d") keysHeld.right = false;
+  });
+
+  document.querySelectorAll(".pad-btn").forEach(btn => {
+    const dir = btn.dataset.dir;
+    const on = (e) => { e.preventDefault(); keysHeld[dir] = true; btn.classList.add("pressed"); };
+    const off = (e) => { e.preventDefault(); keysHeld[dir] = false; btn.classList.remove("pressed"); };
+    btn.addEventListener("pointerdown", on);
+    btn.addEventListener("pointerup", off);
+    btn.addEventListener("pointerleave", off);
+    btn.addEventListener("pointercancel", off);
+  });
+
+  // ===== REALISTIC JEJU RENDERING =====
+  function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+
+  function drawTangerineTree(x, y) {
+    ctx.fillStyle = "rgba(12,32,20,0.2)";
+    ctx.beginPath(); ctx.ellipse(x + 3, y + 20, 21, 9, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#614126"; ctx.fillRect(x - 5, y, 10, 20);
+    ctx.fillStyle = "#266c3e"; ctx.beginPath(); ctx.arc(x, y - 5, 22, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#368a51"; ctx.beginPath(); ctx.arc(x - 6, y - 10, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#48a664"; ctx.beginPath(); ctx.arc(x + 7, y - 6, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#f28c28";
+    [[-9, -3], [8, -9], [5, 4], [-3, -13], [1, -1]].forEach(([ox, oy]) => {
+      ctx.beginPath(); ctx.arc(x + ox, y + oy, 3.5, 0, Math.PI * 2); ctx.fill();
+    });
+  }
+
+  function drawCanolaPatch(x, y) {
+    for (let i = 0; i < 9; i++) {
+      const ox = (i % 3) * 14 - 14 + Math.sin(animT + i) * 1.5;
+      const oy = Math.floor(i / 3) * 10 - 10;
+      ctx.fillStyle = "#2e7a3d"; ctx.fillRect(x + ox - 1, y + oy, 2, 8);
+      ctx.fillStyle = "#ffd93d"; ctx.beginPath(); ctx.arc(x + ox, y + oy, 4, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  function drawHouse(x, y) {
+    ctx.fillStyle = "rgba(0,0,0,0.2)"; rr(x - 45, y - 6, 94, 52, 9); ctx.fill();
+    ctx.fillStyle = "#d9d1c3"; ctx.fillRect(x - 40, y, 80, 38);
+    ctx.fillStyle = "#6e4727"; ctx.fillRect(x - 10, y + 14, 20, 24);
+    ctx.fillStyle = "#b5c8d1"; ctx.fillRect(x - 32, y + 10, 14, 12); ctx.fillRect(x + 18, y + 10, 14, 12);
+    // thatched roof
+    ctx.fillStyle = "#c9a66b";
+    ctx.beginPath(); ctx.moveTo(x - 49, y + 4); ctx.quadraticCurveTo(x, y - 34, x + 49, y + 4); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "rgba(92,66,30,0.45)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x - 24, y - 6); ctx.lineTo(x + 24, y - 6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x - 14, y - 13); ctx.lineTo(x + 14, y - 13); ctx.stroke();
+  }
+
+  function drawDolhareubang(x, y) {
+    ctx.fillStyle = "rgba(0,0,0,0.2)"; ctx.beginPath(); ctx.ellipse(x, y + 23, 16, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#525d66"; rr(x - 13, y - 10, 26, 33, 8); ctx.fill();
+    ctx.fillStyle = "#63707a"; ctx.beginPath(); ctx.arc(x, y - 13, 14, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = "#3c454c";
+    ctx.beginPath(); ctx.arc(x - 5, y - 11, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + 5, y - 11, 2.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillRect(x - 3, y - 6, 6, 5);
+  }
+
+  function render() {
+    animT += 0.04;
+    const room = GAME[currentMap].rooms[currentRoomIdx];
+
+    // Sky / Ocean gradient
+    const grad = ctx.createLinearGradient(0, 0, 0, 500);
+    grad.addColorStop(0, room.sky);
+    grad.addColorStop(1, "#0f4c64");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 800, 500);
+
+    // Animated sea foam sparkles
+    ctx.strokeStyle = "rgba(255,255,255,0.26)";
+    ctx.lineWidth = 2.4;
+    for (let i = 0; i < 12; i++) {
+      const wy = 28 + (i * 42) % 460;
+      const wx = ((i * 113) + Math.sin(animT + i) * 16) % 740;
+      ctx.beginPath(); ctx.moveTo(wx, wy); ctx.quadraticCurveTo(wx + 18, wy - 5, wx + 36, wy); ctx.stroke();
+    }
+
+    // Island shoreline + sand
+    ctx.fillStyle = "#e9d7b1";
+    rr(42, 32, 716, 436, 70); ctx.fill();
+    // Lush island grass
+    ctx.fillStyle = room.grass;
+    rr(58, 46, 684, 408, 60); ctx.fill();
+
+    // Distant Hallasan ridge silhouette
+    ctx.fillStyle = "rgba(25, 48, 36, 0.14)";
+    ctx.beginPath(); ctx.moveTo(120, 145); ctx.quadraticCurveTo(400, 40, 680, 145); ctx.closePath(); ctx.fill();
+
+    // Basalt stone courtyard & walking trail
+    ctx.fillStyle = room.plaza;
+    rr(112, 118, 576, 278, 48); ctx.fill();
+    // subtle stepping stones
+    ctx.fillStyle = "rgba(67,80,89,0.12)";
+    for (let i = 0; i < 9; i++) {
+      ctx.beginPath(); ctx.ellipse(180 + i * 55, 250 + Math.sin(i) * 12, 18, 10, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Jeju stone wall (돌담 with gaps!)
+    for (let i = 0; i < 15; i++) {
+      ctx.fillStyle = i % 2 ? "#465159" : "#56636c";
+      rr(125 + i * 37, 66, 30, 16, 6); ctx.fill();
+    }
+
+    // Props
+    drawTangerineTree(104, 106);
+    drawTangerineTree(696, 106);
+    drawCanolaPatch(112, 412);
+    drawCanolaPatch(688, 412);
+    if (currentMap === "tangible") {
+      drawDolhareubang(305, 104);
+      drawDolhareubang(495, 104);
+    } else {
+      drawHouse(205, 96);
+      drawHouse(595, 96);
+    }
+
+    // Portal
+    nearPortal = false;
+    if (room.portal) {
+      const p = room.portal;
+      const open = portalUnlocked(p);
+      if (Math.hypot(player.x - p.x, player.y - p.y) < 68) nearPortal = true;
+      const glow = Math.sin(animT * 2.2) * 4;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 34 + glow, 0, Math.PI * 2);
+      ctx.fillStyle = open ? "rgba(22,152,122,0.34)" : "rgba(120,120,120,0.32)"; ctx.fill();
+      ctx.beginPath(); ctx.arc(p.x, p.y, 26, 0, Math.PI * 2);
+      ctx.fillStyle = open ? "#16987a" : "#5c6870"; ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.stroke();
+      ctx.font = "22px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(open ? "🚪" : "🔒", p.x, p.y + 1);
+      ctx.font = "bold 11.5px Pretendard, sans-serif";
+      const lbl = GAME[currentMap].rooms[p.to].label[lang];
+      const lw = ctx.measureText(lbl).width + 14;
+      ctx.fillStyle = "rgba(25,34,40,0.88)"; rr(p.x - lw / 2, p.y + 32, lw, 21, 10); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.fillText(lbl, p.x, p.y + 42);
+    }
+
+    // Quests
+    nearQuest = null;
+    for (const q of room.quests) {
+      const d = isDone(q.id);
+      const bob = Math.sin(animT * 1.5 + q.x) * 4;
+      const isNear = Math.hypot(player.x - q.x, player.y - q.y) < 74;
+      if (isNear) nearQuest = q;
+
+      ctx.beginPath(); ctx.arc(q.x, q.y, isNear ? 38 + Math.sin(animT * 2.8) * 3 : 32, 0, Math.PI * 2);
+      ctx.fillStyle = d ? "rgba(22,152,122,0.24)" : isNear ? "rgba(240,130,30,0.35)" : "rgba(255,255,255,0.52)";
+      ctx.fill();
+
+      ctx.beginPath(); ctx.arc(q.x, q.y + bob, 25, 0, Math.PI * 2);
+      ctx.fillStyle = d ? "#16987a" : q.color; ctx.fill();
+      ctx.strokeStyle = "#fff"; ctx.lineWidth = 3; ctx.stroke();
+
+      ctx.font = "24px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(q.emoji, q.x, q.y + bob + 1);
+
+      ctx.font = "bold 12.5px Pretendard, sans-serif";
+      const lbl = (d ? "✓ " : "") + q.short[lang];
+      const lw = ctx.measureText(lbl).width + 16;
+      ctx.fillStyle = "rgba(25,34,40,0.9)"; rr(q.x - lw / 2, q.y + 32, lw, 23, 11); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.fillText(lbl, q.x, q.y + 44);
+    }
+
+    // Player Avatar + ZEP floating name tag
+    const pb = player.moving ? Math.abs(Math.sin(player.bob)) * 4 : 0;
+    ctx.fillStyle = "rgba(0,0,0,0.24)";
+    ctx.beginPath(); ctx.ellipse(player.x, player.y + 19, 15, 7, 0, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = "#f0821e";
+    ctx.beginPath(); ctx.arc(player.x, player.y + 4 - pb, 14, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.5; ctx.stroke();
+
+    ctx.fillStyle = "#ffe0c2";
+    ctx.beginPath(); ctx.arc(player.x, player.y - 11 - pb, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#242424";
+    ctx.beginPath(); ctx.arc(player.x - 4, player.y - 12 - pb, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(player.x + 4, player.y - 12 - pb, 2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#2c3e50";
+    ctx.beginPath(); ctx.arc(player.x, player.y - 14 - pb, 12.2, Math.PI, 0); ctx.fill();
+
+    // Floating ZEP Name Tag
+    ctx.font = "bold 11px Pretendard, sans-serif";
+    const pt = UI[lang].playerTag;
+    const ptw = ctx.measureText(pt).width + 12;
+    ctx.fillStyle = "rgba(25,34,40,0.82)";
+    rr(player.x - ptw / 2, player.y - 45 - pb, ptw, 19, 9); ctx.fill();
+    ctx.fillStyle = "#ffd966";
+    ctx.fillText(pt, player.x, player.y - 35.5 - pb);
+
+    // Subtle drifting clouds
+    ctx.fillStyle = "rgba(255,255,255,0.22)";
+    for (let i = 0; i < 2; i++) {
+      const cx = (120 + i * 380 + animT * 8) % 860 - 30;
+      ctx.beginPath(); ctx.ellipse(cx, 26 + i * 16, 36, 12, 0, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // Confetti update
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const ptc = particles[i];
+      ptc.x += ptc.vx; ptc.y += ptc.vy; ptc.vy += 0.16; ptc.life -= ptc.decay;
+      if (ptc.life <= 0) { particles.splice(i, 1); continue; }
+      ctx.globalAlpha = ptc.life;
+      ctx.fillStyle = ptc.color;
+      ctx.fillRect(ptc.x, ptc.y, ptc.size, ptc.size);
+      ctx.globalAlpha = 1;
+    }
+
+    // Action button state
+    const t = UI[lang];
+    if (nearQuest) {
+      hintPill.textContent = t.hintNear(nearQuest.short[lang]);
+      interactBtn.textContent = t.interactGo(nearQuest.short[lang]);
+      interactBtn.classList.add("ready");
+    } else if (nearPortal && room.portal) {
+      const open = portalUnlocked(room.portal);
+      const rname = GAME[currentMap].rooms[room.portal.to].label[lang];
+      hintPill.textContent = open ? t.portalOpen(rname) : t.portalLocked;
+      interactBtn.textContent = open ? t.portalOpen(rname) : t.interact;
+      interactBtn.classList.toggle("ready", open);
+    } else {
+      hintPill.textContent = t.hintMove;
+      interactBtn.textContent = t.interact;
+      interactBtn.classList.remove("ready");
+    }
+  }
+
+  function loop() {
+    if (!modalBackdrop.classList.contains("open") && !completeBackdrop.classList.contains("open")) {
+      let dx = 0, dy = 0;
+      if (keysHeld.up) dy -= 1;
+      if (keysHeld.down) dy += 1;
+      if (keysHeld.left) dx -= 1;
+      if (keysHeld.right) dx += 1;
+      player.moving = (dx !== 0 || dy !== 0);
+      if (player.moving) {
+        if (dx !== 0 && dy !== 0) { dx *= 0.707; dy *= 0.707; }
+        player.x = Math.max(84, Math.min(716, player.x + dx * player.speed));
+        player.y = Math.max(92, Math.min(420, player.y + dy * player.speed));
+        player.bob += 0.24;
+      }
+    }
+    render();
+    requestAnimationFrame(loop);
+  }
+
+  loadStats();
+  syncUI();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
