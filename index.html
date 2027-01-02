@@ -110,6 +110,39 @@
     border-radius: 999px; padding: 4px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer;
     display: inline-flex; align-items: center; gap: 4px;
   }
+  .npc-btn {
+    border: 1px solid rgba(77,224,185,0.65); background: rgba(22,152,122,0.28); color: #d8fff4;
+    border-radius: 999px; padding: 4px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .chat-box {
+    max-height: 270px; overflow-y: auto; padding: 10px 8px;
+    display: flex; flex-direction: column; gap: 8px;
+    background: #f5f9fb; border: 1px solid #e1ebf0; border-radius: 12px;
+    margin-bottom: 10px;
+  }
+  .chat-msg {
+    max-width: 85%; padding: 8px 11px; border-radius: 12px;
+    font-size: 13px; line-height: 1.5; white-space: pre-line; word-break: keep-all;
+  }
+  .chat-msg.npc { align-self: flex-start; background: #fff; border: 1px solid #dce6ec; color: #1f2e38; border-bottom-left-radius: 4px; }
+  .chat-msg.user { align-self: flex-end; background: #16987a; color: #fff; border-bottom-right-radius: 4px; }
+  .chat-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
+  .chat-chip {
+    border: 1px solid #cfe0e6; background: #fff; color: #24404d;
+    border-radius: 999px; padding: 5px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+  }
+  .chat-chip:active { background: #eaf4f7; }
+  .chat-form { display: flex; gap: 6px; }
+  .chat-input {
+    flex: 1; border: 1.5px solid #cbd8df; border-radius: 10px;
+    padding: 9px 11px; font-size: 13.5px; font-family: inherit; outline: none;
+  }
+  .chat-input:focus { border-color: #16987a; }
+  .chat-send {
+    border: 0; background: #16987a; color: #fff; font-weight: 800;
+    border-radius: 10px; padding: 0 14px; font-size: 13px; cursor: pointer;
+  }
   .avatar-preview-wrap {
     display: flex; align-items: center; justify-content: center; gap: 16px;
     background: linear-gradient(135deg, #e7f4f8, #f7f2e4);
@@ -378,6 +411,7 @@
     </div>
     <div class="hud-group">
       <div class="inventory" id="hud-inv"></div>
+      <button class="npc-btn" id="npc-btn">💬 NPC 대화</button>
       <button class="avatar-btn" id="avatar-btn">🧑‍🎨 아바타</button>
       <button class="reset-mini" id="reset-btn">초기화</button>
     </div>
@@ -476,6 +510,25 @@
   </div>
 </div>
 
+<!-- NPC Chat Modal -->
+<div class="modal-backdrop" id="chat-backdrop">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <div>
+        <div class="modal-tag">NPC GUIDE · 4개 국어 안내</div>
+        <h2 class="modal-title" id="chat-title">💬 제주 문화유산 해설사</h2>
+      </div>
+      <button class="close-btn" id="chat-close" aria-label="Close">×</button>
+    </div>
+    <div class="chat-box" id="chat-box"></div>
+    <div class="chat-chips" id="chat-chips"></div>
+    <form class="chat-form" id="chat-form">
+      <input type="text" class="chat-input" id="chat-input" placeholder="궁금한 명소나 키워드 입력 (예: 밭담, 불턱, 우도)">
+      <button type="submit" class="chat-send" id="chat-send">전송</button>
+    </form>
+  </div>
+</div>
+
 <!-- Complete Modal -->
 <div class="modal-backdrop" id="complete-backdrop">
   <div class="modal" role="dialog" aria-modal="true">
@@ -546,7 +599,13 @@
       title: "제주 문화유산 e-배움터",
       sub: "Hidden JEJU · ZEP형 보물찾기 · 방탈출",
       tanTitle: "유형유산 맵 (보물찾기)",
-      tanSub: "한국관광 100선 6곳 + 숨은 명소 3곳",
+      tanSub: "단일 광폭 맵 · 100선 6곳 + 숨은·인문경관 6곳",
+      npcBtn: "💬 NPC 대화",
+      npcTitle: "💬 제주 문화유산 해설사",
+      npcSend: "전송",
+      npcPlaceholder: "궁금한 명소나 키워드 (예: 밭담, 불턱, 우도)",
+      npcWelcome: "안녕! 나는 제주 문화유산 해설사야. 아래 버튼을 누르거나 궁금한 명소·인문경관·무형유산 키워드를 입력해 줘!",
+      npcFallback: "좋은 질문이야! 아직 내가 그 키워드는 준비 중이야. 성산일출봉, 한라산, 우도, 비자림, 머체왓숲길, 올레길, 주상절리, 만장굴, 밭담, 해녀 불턱, 본향당·설문대할망, 탐라·염전·4·3 유적, 불턱, 망건장, 탕건장 중에서 물어봐 줘!",
       intTitle: "무형유산 맵 (방탈출)",
       intSub: "ROOM 1~3 · 열쇠 & 비밀번호",
       reset: "초기화",
@@ -571,11 +630,11 @@
       lblItems: "수집 보상",
       lblHearts: "남은 하트",
       keepExplore: "계속 둘러보기",
-      footnote: "※ JEJU CONNECT 프로토타입 v2.1 · 2025~2026 한국관광 100선(제주권 6곳) · 국가유산청 「국가무형유산 현황(2026.8.31. 기준)」 반영",
+      footnote: "※ JEJU CONNECT 프로토타입 v3.0 · 2025~2026 한국관광 100선(제주권 6곳) · 국가유산청 「국가무형유산 현황(2026.8.31. 기준)」 반영",
       typeNames: { mcq: "객관식", ox: "O / X 퀴즈", short: "단답 입력", order: "순서 맞추기", code: "탈출 비밀번호" },
       tanWinT: "유형유산 보물찾기 완주!",
-      tanWinB: "2025~2026 한국관광 100선 제주 명소 6곳과 숨은 명소 3곳, 총 9개 보물을 모두 모았어요!",
-      tanWinS: "한국관광 100선: 성산일출봉 · 한라산국립공원 · 우도 · 비자림 · 머체왓숲길 · 제주올레길 / 숨은 명소: 주상절리대 · 제주 밭담 · 만장굴",
+      tanWinB: "넓은 단일 제주 맵에서 한국관광 100선 6곳과 숨은 명소·인문경관 6곳, 총 12개 보물을 모두 모았어요!",
+      tanWinS: "100선: 성산일출봉 · 한라산국립공원 · 우도 · 비자림 · 머체왓숲길 · 제주올레길 / 숨은·인문경관: 주상절리대 · 만장굴 · 제주 밭담 · 원담 · 해녀 불턱 · 신화·신앙 공간 · 역사·생활 유적",
       intWinT: "무형유산 방탈출 성공!",
       intWinB: "ROOM 1~3의 열쇠와 비밀번호를 모두 풀어 탈출에 성공했어요! 해녀·망건장·탕건장은 지켜 가야 할 살아 있는 유산입니다.",
       intWinS: "공식 참고: 국가유산청 「국가무형유산 현황(2026.8.31. 기준)」 — 망건장 보유자 2명·전승교육사 1명(제주 보유자 2명), 탕건장 보유자 1명·전승교육사 1명. 명예보유자·보유단체 없음."
@@ -584,7 +643,13 @@
       title: "Jeju Heritage e-Learning",
       sub: "Hidden JEJU · ZEP Treasure Hunt & Escape",
       tanTitle: "Tangible Map (Treasure Hunt)",
-      tanSub: "Korea Top 100 (6) + Hidden Gems (3)",
+      tanSub: "1 Wide Map · Top 100 (6) + Hidden & Cultural (6)",
+      npcBtn: "💬 NPC Chat",
+      npcTitle: "💬 Jeju Heritage Guide",
+      npcSend: "Send",
+      npcPlaceholder: "Ask a spot (e.g. Udo, Batdam, Wondam)",
+      npcWelcome: "Hi! I'm your Jeju Heritage Guide. Tap a chip below or type any site or craft name!",
+      npcFallback: "Try asking about Seongsan, Hallasan, Udo, Bijarim, Meochewat, Olle, Jusangjeolli, Manjanggul, Batdam, Haenyeo Bulteok, Myth & Shrine, History Sites, Haenyeo, Manggeonjang, or Tanggeonjang!",
       intTitle: "Intangible Map (Escape Room)",
       intSub: "ROOM 1~3 · Keys & Code",
       reset: "Reset",
@@ -609,11 +674,11 @@
       lblItems: "Collected",
       lblHearts: "Hearts Left",
       keepExplore: "Keep Exploring",
-      footnote: "※ JEJU CONNECT v2.1 · 2025–2026 Korea Tourism Top 100 (6 Jeju sites) · Korea Heritage Service (2026.08.31)",
+      footnote: "※ JEJU CONNECT v3.0 · 2025–2026 Korea Tourism Top 100 (6 Jeju sites) · Korea Heritage Service (2026.08.31)",
       typeNames: { mcq: "Multiple Choice", ox: "True / False", short: "Short Answer", order: "Sequence", code: "Escape Code" },
       tanWinT: "Treasure Hunt Complete!",
-      tanWinB: "You collected all 9 treasures: 6 Korea Tourism Top 100 Jeju sites and 3 Hidden JEJU gems!",
-      tanWinS: "Top 100: Seongsan Ilchulbong · Hallasan · Udo · Bijarim · Meochewat Forest · Jeju Olle Trail / Hidden: Jusangjeolli · Batdam · Manjanggul",
+      tanWinB: "You explored the wide Jeju map and collected all 12 treasures (6 Top 100 + 6 Hidden & Cultural Landscapes)!",
+      tanWinS: "Top 100: Seongsan · Hallasan · Udo · Bijarim · Meochewat · Olle Trail / Hidden & Cultural: Jusangjeolli · Manjanggul · Batdam · Haenyeo Bulteok · Myth & Shrine · History & Life Sites",
       intWinT: "Escape Room Cleared!",
       intWinB: "You cleared ROOM 1~3 and unlocked the final gate! Living heritage needs our ongoing care.",
       intWinS: "Official ref: Korea Heritage Service (2026.08.31) — Manggeonjang: 2 holders, 1 instructor; Tanggeonjang: 1 holder, 1 instructor."
@@ -622,7 +687,13 @@
       title: "济州文化遗产 e-学堂",
       sub: "Hidden JEJU · ZEP风寻宝与密室逃脱",
       tanTitle: "有形遗产地图（寻宝）",
-      tanSub: "韩国观光100选6处 + 隐藏景点3处",
+      tanSub: "单张大地图 · 100选6处 + 隐藏与人文景观6处",
+      npcBtn: "💬 NPC对话",
+      npcTitle: "💬 济州文化遗产讲解员",
+      npcSend: "发送",
+      npcPlaceholder: "输入景点关键词（如：牛岛、石墙、石鱼堰）",
+      npcWelcome: "你好！我是济州文化遗产讲解员。点击下方按钮或输入景点、工艺关键词向我提问吧！",
+      npcFallback: "可以问我：城山日出峰、汉拿山、牛岛、榧子林、莫切瓦、偶来小路、柱状节理、万丈窟、石墙、海女火塘、神话信仰空间(本乡堂)、历史生活遗址、海女、网巾匠、宕巾匠！",
       intTitle: "无形遗产地图（密室逃脱）",
       intSub: "ROOM 1~3 · 钥匙与密码",
       reset: "重置",
@@ -647,11 +718,11 @@
       lblItems: "已收集",
       lblHearts: "剩余红心",
       keepExplore: "继续探索",
-      footnote: "※ JEJU CONNECT 原型 v2.1 · 2025~2026 韩国观光100选(济州6处) · 韩国国家遗产厅(2026.8.31)",
+      footnote: "※ JEJU CONNECT 原型 v3.0 · 2025~2026 韩国观光100选(济州6处) · 韩国国家遗产厅(2026.8.31)",
       typeNames: { mcq: "选择题", ox: "O / X 判断", short: "填空题", order: "排序题", code: "逃脱密码" },
       tanWinT: "有形遗产寻宝通关！",
-      tanWinB: "你已集齐全部9个宝箱：韩国观光100选济州名胜6处与隐藏景点3处！",
-      tanWinS: "100选：城山日出峰 · 汉拿山国立公园 · 牛岛 · 榧子林 · 莫切瓦森林路 · 济州偶来小路 / 隐藏景点：柱状节理带 · 石墙 · 万丈窟",
+      tanWinB: "你在宽阔的济州大地图上集齐了全部12个宝箱（100选6处 + 隐藏及人文景观6处）！",
+      tanWinS: "100选：城山日出峰 · 汉拿山 · 牛岛 · 榧子林 · 莫切瓦 · 偶来小路 / 隐藏·人文：柱状节理 · 万丈窟 · 石墙 · 海女火塘 · 神话信仰空间 · 历史生活遗址",
       intWinT: "无形遗产密室逃脱成功！",
       intWinB: "你已通关 ROOM 1~3 并解开最终密码！",
       intWinS: "官方参考：国家遗产厅(2026.8.31) — 网巾匠保有者2·传承教育师1 / 宕巾匠保有者1·传承教育师1"
@@ -660,7 +731,13 @@
       title: "済州文化遺産 e-学び場",
       sub: "Hidden JEJU · ZEP型 宝探し＆脱出",
       tanTitle: "有形遺産マップ（宝探し）",
-      tanSub: "韓国観光100選6か所＋隠れ名所3か所",
+      tanSub: "1枚の広いマップ · 100選6＋隠れ・人文景観6",
+      npcBtn: "💬 NPC会話",
+      npcTitle: "💬 済州文化遺産ガイド",
+      npcSend: "送信",
+      npcPlaceholder: "気になる名所や言葉（例：牛島、石垣、石魚堰）",
+      npcWelcome: "こんにちは！済州文化遺産ガイドです。下のボタンかキーワードで気軽に質問してね！",
+      npcFallback: "城山日出峰・漢拏山・牛島・榧子林・モチェワッ・オルレ道・柱状節理・万丈窟・石垣・海女ブルトク・神話信仰空間・歴史生活遺跡・海女・網巾匠・宕巾匠について聞いてみてね！",
       intTitle: "無形遺産マップ（脱出）",
       intSub: "ROOM 1~3 · カギ＆暗証番号",
       reset: "リセット",
@@ -685,11 +762,11 @@
       lblItems: "獲得済み",
       lblHearts: "残りハート",
       keepExplore: "探索を続ける",
-      footnote: "※ JEJU CONNECT v2.1 · 2025〜2026 韓国観光100選(済州6か所) · 国家遺産庁資料(2026.8.31)反映",
+      footnote: "※ JEJU CONNECT v3.0 · 2025〜2026 韓国観光100選(済州6か所) · 国家遺産庁資料(2026.8.31)反映",
       typeNames: { mcq: "4択クイズ", ox: "O / X クイズ", short: "単語入力", order: "並び替え", code: "脱出コード" },
       tanWinT: "有形遺産の宝探し制覇！",
-      tanWinB: "韓国観光100選の済州6か所と隠れ名所3か所、全9つの宝をすべて集めました！",
-      tanWinS: "100選：城山日出峰 · 漢拏山国立公園 · 牛島 · 榧子林 · モチェワッ森道 · 済州オルレ道 / 隠れ名所：柱状節理 · 石垣 · 万丈窟",
+      tanWinB: "広い済州マップで100選6か所と隠れ・人文景観6か所、全12の宝を集めました！",
+      tanWinS: "100選：城山日出峰 · 漢拏山 · 牛島 · 榧子林 · モチェワッ · オルレ道 / 隠れ・人文：柱状節理 · 万丈窟 · 石垣 · 海女ブルトク · 神話信仰空間 · 歴史生活遺跡",
       intWinT: "無形遺産の脱出成功！",
       intWinB: "ROOM 1~3の謎と暗証番号を解いて脱出クリア！",
       intWinS: "公式参考：国家遺産庁(2026.8.31) — 網巾匠 保有者2・伝承教育師1 / 宕巾匠 保有者1・伝承教育師1"
@@ -701,12 +778,20 @@
     tangible: {
       rooms: [
         {
-          id: "tr1", label: { ko: "100선 ① · 화산·섬", en: "Top 100 ① · Volcano & Island", zh: "100选① · 火山与海岛", ja: "100選① · 火山と島" },
+          id: "tr_all",
+          worldW: 1480,
+          worldH: 840,
+          label: { ko: "제주 전체 통합 맵 (12곳)", en: "Full Jeju Island Map (12 Sites)", zh: "济州全岛统一地图 (12处)", ja: "済州全体マップ (12か所)" },
           sky: "#1f8eb2", grass: "#68ab58", plaza: "#efe7d7",
-          portal: { x: 705, y: 250, to: 1, req: ["t0", "t4", "t5"] },
+          portal: null,
+          zones: [
+            { x: 110, y: 120, w: 1260, h: 310, color: "rgba(255,244,218,0.42)", border: "rgba(230,126,34,0.45)", label: { ko: "🏅 2025~2026 한국관광 100선 · 제주권 6곳", en: "🏅 Korea Tourism Top 100 · Jeju (6)", zh: "🏅 韩国观光100选 · 济州 (6)", ja: "🏅 韓国観光100選 · 済州 (6)" } },
+            { x: 110, y: 470, w: 1260, h: 300, color: "rgba(220,247,242,0.42)", border: "rgba(22,152,122,0.45)", label: { ko: "💎 Hidden JEJU · 숨은 자연명소 & 인문경관 6곳", en: "💎 Hidden JEJU · Gems & Cultural Landscapes (6)", zh: "💎 Hidden JEJU · 隐藏自然与人文景观 (6)", ja: "💎 Hidden JEJU · 隠れ自然・人文景観 (6)" } }
+          ],
           quests: [
+            // === TOP ROW: 2025~2026 한국관광 100선 제주권 6곳 ===
             {
-              id: "t0", x: 185, y: 175, emoji: "🌋", color: "#e67e22", pts: 120, type: "mcq", reward: "🌋 화산 보석",
+              id: "t0", x: 245, y: 235, emoji: "🌋", color: "#e67e22", pts: 120, type: "mcq", reward: "🌋 화산 보석",
               short: { ko: "성산일출봉", en: "Seongsan", zh: "城山日出峰", ja: "城山日出峰" },
               tag: { ko: "🏅 한국관광 100선 · 그랜드캐니언 비교", en: "🏅 Top 100 · vs Grand Canyon", zh: "🏅 观光100选 · 大峡谷对比", ja: "🏅 観光100選 · グランドキャニオン比較" },
               title: { ko: "성산일출봉 vs 그랜드캐니언", en: "Seongsan vs Grand Canyon", zh: "城山日出峰 vs 大峡谷", ja: "城山日出峰 vs グランドキャニオン" },
@@ -723,7 +808,7 @@
               explain: { ko: "바다와 화산이 만나 빚어진 성산일출봉은 세계자연유산이자 한국관광 100선이야!", en: "Seongsan is a UNESCO tuff cone where sea met magma!", zh: "城山日出峰是罕见的火山凝灰丘！", ja: "海と火山が生んだ世界自然遺産！" }
             },
             {
-              id: "t4", x: 390, y: 315, emoji: "⛰️", color: "#8e44ad", pts: 150, type: "mcq", reward: "👑 탐험 왕관",
+              id: "t4", x: 520, y: 215, emoji: "⛰️", color: "#8e44ad", pts: 150, type: "mcq", reward: "👑 탐험 왕관",
               short: { ko: "한라산국립공원", en: "Hallasan", zh: "汉拿山国立公园", ja: "漢拏山国立公園" },
               tag: { ko: "🏅 한국관광 100선 · 후지산 비교", en: "🏅 Top 100 · vs Mt. Fuji", zh: "🏅 观光100选 · 富士山对比", ja: "🏅 観光100選 · 富士山比較" },
               title: { ko: "한라산국립공원 vs 후지산 화산 비교", en: "Hallasan vs Mt. Fuji", zh: "汉拿山 vs 富士山", ja: "漢拏山 vs 富士山" },
@@ -740,29 +825,22 @@
               explain: { ko: "정답! 한라산은 제주의 중심을 지키는 완만한 화산이야.", en: "Yes! Hallasan crowns the heart of Jeju Island.", zh: "答对了！", ja: "正解です！" }
             },
             {
-              id: "t5", x: 585, y: 175, emoji: "🏝️", color: "#00897b", pts: 110, type: "ox", reward: "🐚 에메랄드 소라",
+              id: "t5", x: 780, y: 235, emoji: "🏝️", color: "#00897b", pts: 110, type: "ox", reward: "🐚 에메랄드 소라",
               short: { ko: "우도", en: "Udo Island", zh: "牛岛", ja: "牛島" },
               tag: { ko: "🏅 한국관광 100선 · 소가 누운 섬", en: "🏅 Top 100 · Sea & Island", zh: "🏅 观光100选 · 离岛风貌", ja: "🏅 観光100選 · 島の風景" },
               title: { ko: "우도(牛島) vs 지중해 석회암 섬", en: "Udo vs Limestone Islands", zh: "牛岛 vs 地中海石灰岩岛", ja: "牛島 vs 地中海の島" },
-              clue: { ko: "2025~2026 한국관광 100선 명소 우도! ‘소가 누워 있는 모양’을 닮아 우도라 불리며, 지중해의 대표 석회암 섬들과 달리 용암 대지와 현무암 해안·산호빛 홍조단괴 해변이 함께 어우러져 있다.", en: "Top 100 site! Named for looking like a lying cow, Udo is a volcanic basalt island paired with unique rhodolith beaches.", zh: "韩国观光100选！牛岛因形似卧牛得名，拥有玄武岩火山海岸与独特的红藻礁白沙滩。", ja: "韓国観光100選！牛が横たわる姿に似た火山島で、玄武岩海岸と白い珊瑚礁ビーチが広がります。" },
+              clue: { ko: "2025~2026 한국관광 100선 명소 우도! ‘소가 누워 있는 모양’을 닮아 우도라 불리며, 지중해 석회암 섬들과 달리 현무암 화산 해안과 산호빛 홍조단괴 해변이 함께 나타난다.", en: "Top 100 site! Named for looking like a lying cow, Udo is a volcanic basalt island paired with unique rhodolith beaches.", zh: "韩国观光100选！牛岛因形似卧牛得名，拥有玄武岩火山海岸与独特的红藻礁白沙滩。", ja: "韓国観光100選！牛が横たわる姿に似た火山島で、玄武岩海岸と白い珊瑚礁ビーチが広がります。" },
               hint: { ko: "우도 역시 제주 본섬처럼 ‘화산 활동’으로 생겼어!", en: "Udo formed from volcanic activity.", zh: "牛岛由火山活动形成。", ja: "火山活動でできた島だよ！" },
               q: { ko: "O / X : 우도는 소가 누운 모양을 닮은 제주의 부속 화산섬으로, 현무암 지형과 에메랄드빛 해변이 함께 나타난다.", en: "T/F: Udo is a volcanic islet resembling a resting cow, featuring both basalt terrain and emerald beaches.", zh: "O/X：牛岛是形似卧牛的火山小岛，兼具玄武岩地貌与翡翠海滩。", ja: "O/X：牛島は牛が寝た形の火山島で、玄武岩とエメラルド色の海が見られる。" },
               ans: 0,
               explain: { ko: "정답은 O! 성산항에서 배로 금방 건너가는 제주 대표 섬이야.", en: "True! Just a short ferry ride from Seongsan Port.", zh: "正确！", ja: "正解はO！" }
-            }
-          ]
-        },
-        {
-          id: "tr2", label: { ko: "100선 ② · 숲길·올레길", en: "Top 100 ② · Forests & Trail", zh: "100选② · 森林与步道", ja: "100選② · 森とオルレ道" },
-          sky: "#1d7a6e", grass: "#4f8f54", plaza: "#e6ece1",
-          portal: { x: 705, y: 250, to: 2, req: ["t6", "t7", "t8"] },
-          quests: [
+            },
             {
-              id: "t6", x: 185, y: 185, emoji: "🌲", color: "#2e7d32", pts: 120, type: "short", reward: "🌿 비자나무 잎",
+              id: "t6", x: 1020, y: 215, emoji: "🌲", color: "#2e7d32", pts: 120, type: "short", reward: "🌿 비자나무 잎",
               short: { ko: "비자림", en: "Bijarim", zh: "榧子林", ja: "榧子林" },
               tag: { ko: "🏅 한국관광 100선 · 야쿠시마 숲 비교", en: "🏅 Top 100 · vs Yakushima", zh: "🏅 观光100选 · 屋久岛对比", ja: "🏅 観光100選 · 屋久島比較" },
               title: { ko: "비자림 vs 일본 야쿠시마 숲", en: "Bijarim vs Yakushima Forest", zh: "榧子林 vs 屋久岛森林", ja: "榧子林 vs 屋久島の森" },
-              clue: { ko: "2025~2026 한국관광 100선 명소 비자림! 일본 야쿠시마가 수천 년 된 삼나무 원시림이라면, 제주 비자림은 500~800년 된 ‘OO나무’ 2,800여 그루가 군락을 이루는 세계 최대 규모의 단일 수종 숲이다.", en: "Top 100 site! While Japan's Yakushima is famed for ancient cedars, Jeju's Bijarim is a rare single-species forest of 2,800+ 'OO' (nutmeg yew / bija) trees.", zh: "韩国观光100选！济州榧子林由2,800多棵500~800年树龄的“榧子”树构成。", ja: "韓国観光100選！済州の榧子林は約2,800本の「カヤ（ビジャ）」の木が集まる森です。" },
+              clue: { ko: "2025~2026 한국관광 100선 명소 비자림! 일본 야쿠시마가 삼나무 원시림이라면, 제주 비자림은 500~800년 된 ‘OO나무’ 2,800여 그루가 군락을 이루는 숲이다.", en: "Top 100 site! While Yakushima is famed for ancient cedars, Bijarim holds 2,800+ 'OO' (nutmeg yew / bija) trees.", zh: "韩国观光100选！济州榧子林由2,800多棵500~800年树龄的“榧子”树构成。", ja: "韓国観光100選！済州の榧子林は約2,800本の「カヤ（ビジャ）」の木が集まる森です。" },
               hint: { ko: "숲 이름에도 그대로 들어 있는 두 글자! ‘ㅂㅈ’", en: "It's in the forest's name: B_JA", zh: "就在森林名字里：榧子", ja: "森の名前にある「ビジャ / カヤ」" },
               q: { ko: "빈칸에 들어갈 나무 이름은? (예: 비자 또는 비자나무)", en: "Type the tree name (e.g. bija):", zh: "请输入树名：", ja: "空欄に入る木の名前は？" },
               accept: ["비자", "비자나무", "bija", "榧子", "榧子树", "カヤ", "ビジャ"],
@@ -770,11 +848,11 @@
               explain: { ko: "정답은 ‘비자(비자나무)’! 피톤치드가 가득한 천년 숲길이야.", en: "Correct—bija (nutmeg yew) trees!", zh: "答对了，就是榧子！", ja: "正解はビジャ（カヤ）！" }
             },
             {
-              id: "t7", x: 390, y: 310, emoji: "🍃", color: "#3d8b40", pts: 120, type: "mcq", reward: "🪵 숲길 나침반",
+              id: "t7", x: 1245, y: 245, emoji: "🍃", color: "#3d8b40", pts: 120, type: "mcq", reward: "🪵 숲길 나침반",
               short: { ko: "머체왓숲길", en: "Meochewat", zh: "莫切瓦森林路", ja: "モチェワッ森道" },
               tag: { ko: "🏅 한국관광 100선 · 생태 치유 숲", en: "🏅 Top 100 · Forest Trail", zh: "🏅 观光100选 · 生态森道", ja: "🏅 観光100選 · 生態森道" },
               title: { ko: "머체왓숲길의 ‘머체’ 뜻은?", en: "What does 'Meoche' mean?", zh: "“莫切”的含义是？", ja: "「モチェ」の意味は？" },
-              clue: { ko: "2025~2026 한국관광 100선 명소 머체왓숲길! 서귀포 남원읍의 원시 곶자왈·삼나무숲을 잇는 치유 길이다. 제주어로 ‘머체’는 크고 작은 돌들이 엉켜 있는 돌무더기 지형, ‘왓’은 넓은 밭(들판)을 뜻한다.", en: "Top 100 site! In Jeju dialect, 'meoche' means a rugged rocky terrain / stone pile, and 'wat' means a field.", zh: "韩国观光100选！济州方言中“莫切”指岩石堆地形，“瓦”指田野。", ja: "韓国観光100選！済州語で「モチェ」は岩や石が積み重なった地形、「ワッ」は畑・野原の意味です。" },
+              clue: { ko: "2025~2026 한국관광 100선 명소 머체왓숲길! 제주어로 ‘머체’는 크고 작은 돌들이 엉켜 있는 돌무더기 지형, ‘왓’은 넓은 밭(들판)을 뜻한다.", en: "Top 100 site! In Jeju dialect, 'meoche' means rugged rocky terrain, and 'wat' means a field.", zh: "韩国观光100选！济州方言中“莫切”指岩石堆地形，“瓦”指田野。", ja: "韓国観光100選！済州語で「モチェ」は岩や石が積み重なった地形、「ワッ」は畑・野原の意味です。" },
               hint: { ko: "단서에서 ‘돌무더기’ + ‘밭’을 찾아봐!", en: "Rock terrain + field.", zh: "石堆 + 田野。", ja: "石が重なった地形＋野原！" },
               q: { ko: "제주어 ‘머체왓’이 뜻하는 지형으로 알맞은 것은?", en: "What does 'Meochewat' mean in Jeju dialect?", zh: "济州语“莫切瓦”指的是？", ja: "済州語「モチェワッ」が表す地形は？" },
               opts: {
@@ -787,54 +865,37 @@
               explain: { ko: "정답! 제주어 이름 속에 지형과 자연이 그대로 담겨 있어.", en: "Right! Jeju dialect preserves its landscape.", zh: "正确！", ja: "正解！" }
             },
             {
-              id: "t8", x: 585, y: 185, emoji: "🥾", color: "#0077b6", pts: 120, type: "ox", reward: "🎗️ 올레 리본",
+              id: "t8", x: 740, y: 365, emoji: "🥾", color: "#0077b6", pts: 120, type: "ox", reward: "🎗️ 올레 리본",
               short: { ko: "제주올레길", en: "Jeju Olle Trail", zh: "济州偶来小路", ja: "済州オルレ道" },
               tag: { ko: "🏅 한국관광 100선 · 산티아고 순례길 비교", en: "🏅 Top 100 · vs Camino", zh: "🏅 观光100选 · 圣地亚哥对比", ja: "🏅 観光100選 · カミーノ比較" },
-              title: { ko: "제주올레길 vs 산티아고 순례길", en: "Jeju Olle vs Camino de Santiago", zh: "偶来小路 vs 圣地亚哥之路", ja: "済州オルレ道 vs サンティアゴ" },
-              clue: { ko: "2025~2026 한국관광 100선 명소 제주올레길! 스페인 산티아고 순례길이 노란 화살표와 가리비 표식을 따라 걷는 길이라면, 제주올레길은 파란색·주황색 리본과 돌 조형물(간세)을 따라 섬 둘레를 천천히 잇는 도보 여행길이다.", en: "Top 100 site! Like Spain's Camino (yellow arrows), Jeju Olle guides walkers along the island's coast with blue-orange ribbons and 'ganse' pony markers.", zh: "韩国观光100选！与西班牙圣地亚哥之路的黄色箭头类似，济州偶来小路以蓝橙丝带和小马路标指引徒步。", ja: "韓国観光100選！サンティアゴの黄色い矢印のように、済州オルレ道は青とオレンジのリボンと馬の道標が目印です。" },
+              title: { ko: "제주올레길 vs 산티아고 순례길", en: "Jeju Olle vs Camino", zh: "偶来小路 vs 圣地亚哥之路", ja: "済州オルレ道 vs サンティアゴ" },
+              clue: { ko: "2025~2026 한국관광 100선 명소 제주올레길! 스페인 산티아고 순례길이 노란 화살표를 따라 걷는 길이라면, 제주올레길은 파랑·주황 리본과 돌 조형물(간세)을 따라 섬 둘레를 걷는 길이다.", en: "Top 100 site! Like Spain's Camino, Jeju Olle guides walkers along the coast with blue-orange ribbons and 'ganse' markers.", zh: "韩国观光100选！济州偶来小路以蓝橙丝带和小马路标指引徒步。", ja: "韓国観光100選！済州オルレ道は青とオレンジのリボンと馬の道標が目印です。" },
               hint: { ko: "둘 다 ‘천천히 걸으며 만나는 길’이야!", en: "Both are long-distance walking trails.", zh: "两者都是慢行徒步路线。", ja: "どちらもゆっくり歩く道！" },
               q: { ko: "O / X : 제주올레길은 파랑·주황 리본과 ‘간세’ 표식을 따라 걷는 제주의 대표 도보 여행길이다.", en: "T/F: Jeju Olle Trail uses blue-orange ribbons and 'ganse' markers to guide walkers.", zh: "O/X：济州偶来小路通过蓝橙丝带与小马路标指引徒步旅行。", ja: "O/X：済州オルレ道は青・オレンジのリボンと「カンセ」の道標を辿って歩く。" },
               ans: 0,
-              explain: { ko: "정답은 O! 이제 포탈을 열고 제주 속 숨은 명소 3곳을 만나러 가자!", en: "True! Portal to Hidden JEJU gems unlocked!", zh: "正确！前往隐藏景点吧！", ja: "正解はO！隠れ名所エリアへ進もう！" }
-            }
-          ]
-        },
-        {
-          id: "tr3", label: { ko: "Hidden JEJU · 숨은 명소 3곳", en: "Hidden JEJU · 3 Gems", zh: "Hidden JEJU · 隐藏景点3处", ja: "Hidden JEJU · 隠れ名所3か所" },
-          sky: "#156e8c", grass: "#58955c", plaza: "#dfd6cb",
-          portal: { x: 95, y: 250, to: 0, req: [] },
-          quests: [
+              explain: { ko: "정답은 O! 이제 아래쪽 Hidden JEJU 구역으로 내려가 보자!", en: "True! Explore Hidden JEJU & Cultural Landscapes below!", zh: "正确！往下探索隐藏与人文景观吧！", ja: "正解はO！下のHidden JEJUエリアも見てみよう！" }
+            },
+
+            // === BOTTOM ROW: Hidden JEJU 숨은 자연명소 2곳 + 인문경관 4곳 ===
             {
-              id: "t1", x: 245, y: 295, emoji: "🪨", color: "#2980b9", pts: 120, type: "ox", reward: "💎 현무암 결정",
+              id: "t1", x: 225, y: 585, emoji: "🪨", color: "#2980b9", pts: 120, type: "ox", reward: "💎 현무암 결정",
               short: { ko: "주상절리대", en: "Jusangjeolli", zh: "柱状节理", ja: "柱状節理" },
-              tag: { ko: "💎 숨은 명소 · 자이언츠 코즈웨이 비교", en: "💎 Hidden · vs Causeway", zh: "💎 隐藏景点 · 巨人堤道对比", ja: "💎 隠れ名所 · 巨人堤道比較" },
+              tag: { ko: "💎 숨은 자연명소 · 자이언츠 코즈웨이 비교", en: "💎 Hidden · vs Causeway", zh: "💎 隐藏自然 · 巨人堤道对比", ja: "💎 隠れ自然 · 巨人堤道比較" },
               title: { ko: "제주 주상절리대 vs 자이언츠 코즈웨이", en: "Jusangjeolli vs Causeway", zh: "柱状节理 vs 巨人堤道", ja: "柱状節理 vs ジャイアンツ・コーズウェイ" },
-              clue: { ko: "100선 외에 꼭 살펴봐야 할 제주 숨은 보석! 북아일랜드 자이언츠 코즈웨이와 제주 주상절리대는 모두 뜨거운 현무암질 용암이 차가운 바다를 만나 급격히 식으면서 다각형 돌기둥으로 갈라져 생겼다.", en: "A hidden gem beyond the Top 100! Both Northern Ireland's Giant's Causeway and Jeju's Jusangjeolli formed as hot basalt lava cooled rapidly into polygonal columns.", zh: "100选之外的隐藏宝藏！两处遗产都是玄武岩熔岩遇海快速冷却收缩形成的多边形石柱。", ja: "100選以外の隠れ名所！どちらも溶岩が海で急に冷え、多角形の石柱になりました。" },
+              clue: { ko: "북아일랜드 자이언츠 코즈웨이와 제주 주상절리대는 모두 뜨거운 현무암질 용암이 차가운 바다를 만나 급격히 식으면서 다각형 돌기둥으로 갈라져 생겼다.", en: "Both formed as hot basalt lava cooled rapidly into polygonal columns.", zh: "两处都是玄武岩熔岩遇海快速冷却收缩形成的多边形石柱。", ja: "どちらも溶岩が海で急に冷え、多角形の石柱になりました。" },
               hint: { ko: "사람이 깎은 게 아니라 자연의 ‘급속 냉각’이야.", en: "It's natural cooling, not carving.", zh: "是自然快速冷却。", ja: "自然の急冷却によるものです。" },
-              q: { ko: "O / X : 제주 주상절리대와 자이언츠 코즈웨이는 ‘같은 지질 원리(용암 급속 냉각)’로 만들어졌다.", en: "T/F: Both sites formed by the same process—rapid cooling of lava.", zh: "O/X：两处遗产都由熔岩快速冷却这一相同原理形成。", ja: "O/X：2つの遺産は同じ原理（溶岩の急冷）でできた。" },
+              q: { ko: "O / X : 두 지형은 ‘같은 지질 원리(용암 급속 냉각)’로 만들어졌다.", en: "T/F: Both sites formed by rapid cooling of lava.", zh: "O/X：两处遗产都由熔岩快速冷却形成。", ja: "O/X：どちらも溶岩の急冷でできた。" },
               ans: 0,
-              explain: { ko: "정답은 O! 멀리 떨어진 두 섬이 같은 화산 원리를 품고 있어.", en: "True! Two distant islands share the exact same geology.", zh: "正确！两座岛屿共享相同的火山地质奇观。", ja: "正解はO！同じ地質原理です。" }
+              explain: { ko: "정답은 O! 멀리 떨어진 두 섬이 같은 화산 원리를 품고 있어.", en: "True!", zh: "正确！", ja: "正解はO！" }
             },
             {
-              id: "t2", x: 445, y: 175, emoji: "🧱", color: "#1d9a7f", pts: 120, type: "short", reward: "🛡️ 바람의 돌패",
-              short: { ko: "제주 밭담", en: "Stone Wall", zh: "济州石墙", ja: "済州の石垣" },
-              tag: { ko: "💎 숨은 명소 · 해외 석축 비교", en: "💎 Hidden · Dry Wall", zh: "💎 隐藏景点 · 石墙对比", ja: "💎 隠れ名所 · 石垣比較" },
-              title: { ko: "제주 밭담의 비밀", en: "Secret of Jeju Batdam", zh: "济州石墙的秘密", ja: "済州石垣の秘密" },
-              clue: { ko: "시멘트로 틈을 막아 쌓은 일반 성벽과 달리, 제주 숨은 생활 유산 밭담은 돌 사이에 일부러 구멍을 남겨 쌓는다. 그래야 제주의 거센 ‘OO’이 통과하면서 담장이 무너지지 않기 때문이다.", en: "Unlike cemented walls, Jeju walls leave gaps so fierce 'OO' (wind) passes through without knocking them down.", zh: "济州石墙故意留缝，让强‘风’穿过而不致倒塌。", ja: "済州の石垣は強い「風」を逃がすため隙間を残します。" },
-              hint: { ko: "제주 삼다(三多) 중 하나! ‘ㅂㄹ’", en: "Hint: W_ND", zh: "提示：风", ja: "ヒント：かぜ（風）" },
-              q: { ko: "빈칸에 들어갈 두 글자(또는 한 글자) 단어는?", en: "Type the missing word (English or Korean):", zh: "请输入空的词语：", ja: "空欄に入る言葉は？" },
-              accept: ["바람", "wind", "风", "風", "かぜ", "태풍"],
-              placeholder: { ko: "예: 바람", en: "e.g. wind", zh: "例如：风", ja: "例：風" },
-              explain: { ko: "‘바람’이 통과하는 구멍 덕분에 강한 태풍에도 끄떡없는 제주만의 지혜야.", en: "Yes, WIND passes right through Jeju's dry stone walls!", zh: "没错，正是“风”！", ja: "正解は「風」！島の知恵です。" }
-            },
-            {
-              id: "t3", x: 625, y: 295, emoji: "🕳️", color: "#5d6d7e", pts: 150, type: "order", reward: "🔦 용암 등불",
+              id: "t3", x: 435, y: 690, emoji: "🕳️", color: "#5d6d7e", pts: 150, type: "order", reward: "🔦 용암 등불",
               short: { ko: "만장굴", en: "Manjanggul", zh: "万丈窟", ja: "万丈窟" },
-              tag: { ko: "💎 숨은 명소 · 하와이 용암동굴 비교", en: "💎 Hidden · Lava Tube", zh: "💎 隐藏景点 · 熔岩洞", ja: "💎 隠れ名所 · 溶岩洞窟" },
+              tag: { ko: "💎 숨은 자연명소 · 하와이 용암동굴 비교", en: "💎 Hidden · Lava Tube", zh: "💎 隐藏自然 · 熔岩洞", ja: "💎 隠れ自然 · 溶岩洞窟" },
               title: { ko: "용암동굴이 만들어지는 순서!", en: "How Lava Tubes Form", zh: "熔岩洞穴形成顺序", ja: "溶岩洞窟ができる順番" },
-              clue: { ko: "제주 만장굴과 하와이 서스턴 용암동굴은 똑같이 ‘화산 분출 → 겉면 용암이 먼저 식어 굳음 → 안쪽 뜨거운 용암이 계속 흘러 빠져나감 → 빈 동굴 완성’ 순서로 만들어졌다.", en: "Like Hawaii's lava tubes: eruption → outer surface cools & hardens → inner lava drains out → hollow tube remains.", zh: "顺序：火山喷发 → 表面冷却硬化 → 内部岩浆流出 → 形成空洞。", ja: "噴火→表面が冷えて固まる→中の溶岩が流れる→空洞ができる。" },
+              clue: { ko: "제주 만장굴과 하와이 서스턴 용암동굴은 똑같이 ‘화산 분출 → 겉면이 식어 굳음 → 안쪽 용암이 흘러나감 → 빈 동굴 완성’ 순서로 만들어졌다.", en: "Eruption → outer surface cools & hardens → inner lava drains out → hollow tube remains.", zh: "顺序：火山喷发 → 表面冷却硬化 → 内部岩浆流出 → 形成空洞。", ja: "噴火→表面が固まる→中の溶岩が流れる→空洞ができる。" },
               hint: { ko: "처음은 ‘분출’, 마지막은 ‘빈 동굴’!", en: "Start with eruption, end with hollow cave.", zh: "从喷发开始，以空洞结束。", ja: "最初は噴火、最後は空洞！" },
-              q: { ko: "아래 4단계를 올바른 순서대로 눌러 배열해 봐!", en: "Tap the 4 steps in the correct order:", zh: "请按正确顺序点击4个步骤：", ja: "4つの手順を正しい順番でタップ！" },
+              q: { ko: "아래 4단계를 올바른 순서대로 눌러 배열해 봐!", en: "Tap the 4 steps in order:", zh: "请按正确顺序点击：", ja: "正しい順番でタップ！" },
               steps: {
                 ko: ["화산 분출", "겉면이 식어 굳음", "안쪽 용암이 흘러나감", "빈 동굴 완성"],
                 en: ["Eruption", "Surface hardens", "Inner lava drains", "Hollow cave forms"],
@@ -842,7 +903,59 @@
                 ja: ["火山噴火", "表面が固まる", "中の溶岩が流れる", "空洞が完成"]
               },
               ansOrder: [0, 1, 2, 3],
-              explain: { ko: "완벽해! 100선 6곳과 숨은 명소 3곳, 총 9개 보물을 모두 모았어!", en: "Perfect sequence! All 9 treasures collected!", zh: "顺序完全正确！集齐全部9个宝箱！", ja: "完璧！全9つの宝を発見！" }
+              explain: { ko: "완벽해! 자연이 깎은 게 아니라 용암이 빠져나간 자리야.", en: "Perfect sequence!", zh: "顺序完全正确！", ja: "完璧！" }
+            },
+            {
+              id: "t2", x: 645, y: 585, emoji: "🧱", color: "#1d9a7f", pts: 120, type: "short", reward: "🛡️ 바람의 돌패",
+              short: { ko: "돌담과 밭담", en: "Stone & Field Walls", zh: "石墙与田墙", ja: "石垣・畑石垣" },
+              tag: { ko: "🏡 인문경관 ① · 농업 생태와 공동체 지혜", en: "🏡 Cultural Landscape ① · Batdam", zh: "🏡 人文景观① · 田墙", ja: "🏡 人文景観① · 畑石垣" },
+              title: { ko: "돌담과 밭담 — 바람을 이기는 지혜", en: "Batdam: Built for the Wind", zh: "石墙与田墙的智慧", ja: "石垣・畑石垣の知恵" },
+              clue: { ko: "밭 경계와 바람을 막아내며 이어진 현무암 담장으로, 농업 생태와 공동체 지혜를 보여 주는 대표 인문경관이다. 돌 사이에 틈을 남겨 거센 ‘OO’이 통과하게 하여 무너지지 않게 했다.", en: "Dry basalt walls separating fields and shielding crops from fierce 'OO' (wind).", zh: "济州田墙故意留缝，让强‘风’穿过而不致倒塌。", ja: "強い「風」を逃がすため隙間を残した玄武岩の石垣です。" },
+              hint: { ko: "제주 삼다(三多) 중 하나! ‘ㅂㄹ’", en: "Hint: W_ND", zh: "提示：风", ja: "ヒント：かぜ（風）" },
+              q: { ko: "빈칸에 들어갈 단어는?", en: "Type the missing word:", zh: "请输入空的词语：", ja: "空欄に入る言葉は？" },
+              accept: ["바람", "wind", "风", "風", "かぜ", "태풍"],
+              placeholder: { ko: "예: 바람", en: "e.g. wind", zh: "例如：风", ja: "例：風" },
+              explain: { ko: "‘바람’이 통과하는 구멍 덕분에 강한 태풍에도 끄떡없는 제주만의 인문경관이야.", en: "Yes, WIND passes right through!", zh: "没错，正是“风”！", ja: "正解は「風」！" }
+            },
+            {
+              id: "t9", x: 860, y: 690, emoji: "🔥", color: "#d35400", pts: 120, type: "ox", reward: "🌊 숨비소리 조개",
+              short: { ko: "해녀 문화와 불턱", en: "Haenyeo & Bulteok", zh: "海女文化与火塘", ja: "海女文化とブルトク" },
+              tag: { ko: "🏡 인문경관 ② · 살아 있는 해양 경관", en: "🏡 Cultural Landscape ② · Bulteok", zh: "🏡 人文景观② · 海女火塘", ja: "🏡 人文景観② · ブルトク" },
+              title: { ko: "해녀 문화와 바닷가 ‘불턱’", en: "Haenyeo & Bulteok Shelter", zh: "海女文化与火塘", ja: "海女文化と海辺のブルトク" },
+              clue: { ko: "숨비소리와 공동체 물질, 바닷가 휴식처인 ‘불턱’은 유네스코 인류무형문화유산·국가무형유산으로 이어지는 살아 있는 해양 경관이다. 불턱은 해녀들이 몸을 녹이고 경험을 나누는 돌담 쉼터다.", en: "Bulteok are seaside stone shelters where haenyeo warm up, share skills, and pass down community culture.", zh: "火塘是海女们上岸取暖、交流经验、传承共同体文化的海边石墙庇护所。", ja: "ブルトクは海女が体を温め、知恵を分かち合う海辺の石囲いの休み処です。" },
+              hint: { ko: "물질이 끝난 뒤 불을 피워 몸을 녹이던 쉼터야!", en: "It's a communal hearth shelter.", zh: "是共同体取暖与休息的地方。", ja: "火を焚いて体を温めた共同の休み処！" },
+              q: { ko: "O / X : 불턱은 해녀들이 바닷가에서 몸을 녹이고 공동체 규칙과 경험을 나누는 살아 있는 해양 경관이다.", en: "T/F: Bulteok are seaside shelters where haenyeo warm up and share community wisdom.", zh: "O/X：火塘是海女取暖并传承共同体规则与经验的海洋景观。", ja: "O/X：ブルトクは海女が体を温め、知恵や規律を共有する海洋景観だ。" },
+              ans: 0,
+              explain: { ko: "정답은 O! 자연과 사람이 함께 만든 소중한 해양 인문경관이야.", en: "True!", zh: "正确！", ja: "正解はO！" }
+            },
+            {
+              id: "t10", x: 1065, y: 585, emoji: "🗿", color: "#7f5539", pts: 120, type: "mcq", reward: "🗿 수호신 부적",
+              short: { ko: "신화와 신앙 공간", en: "Myth & Sacred Sites", zh: "神话与信仰空间", ja: "神話と信仰空間" },
+              tag: { ko: "🏡 인문경관 ③ · 설문대할망·본향당·돌하르방", en: "🏡 Cultural Landscape ③ · Shrines", zh: "🏡 人文景观③ · 神话信仰", ja: "🏡 人文景観③ · 神話信仰" },
+              title: { ko: "제주 신화와 신앙 공간", en: "Jeju Myths & Sacred Spaces", zh: "济州神话与信仰空间", ja: "済州の神話と信仰空間" },
+              clue: { ko: "설문대할망 창조 설화, 마을 수호신을 모신 본향당·당집, 성문 앞을 지킨 돌하르방 등 자연물을 신성시하던 민속 세계관이 풍경과 깊게 결합해 있다.", en: "Creation myths (Seolmundae Halmang), village shrines (Bonhyangdang), and stone guardians (Dolhareubang) blend folk belief with Jeju's landscape.", zh: "雪门台婆婆创世神话、本乡堂、石头爷爷等民俗信仰与济州自然景观紧密结合。", ja: "ソルムンデハルマン神話、本郷堂、トルハルバンなど自然を敬う信仰が景観と結びついています。" },
+              hint: { ko: "마을의 수호신을 모신 신당 이름은?", en: "Look for the village shrine name.", zh: "寻找供奉村落守护神的地方。", ja: "村の守護神を祀る場所は？" },
+              q: { ko: "제주 마을 공동체가 수호신을 모시던 신앙 공간은?", en: "Which sacred site honors a Jeju village's guardian deity?", zh: "济州村落供奉守护神的信仰空间是？", ja: "済州の村の守護神を祀る信仰空間は？" },
+              opts: {
+                ko: ["본향당·당집", "근대 등대", "지하철 환승역"],
+                en: ["Bonhyangdang (village shrine)", "Modern lighthouse", "Subway transfer hall"],
+                zh: ["本乡堂·神堂", "现代灯塔", "地铁换乘站"],
+                ja: ["本郷堂（ポンヒャンダン）", "近代灯台", "地下鉄の駅"]
+              },
+              ans: 0,
+              explain: { ko: "정답! 제주 사람들의 자연관과 신화가 마을 곳곳에 살아 숨 쉬어.", en: "Correct!", zh: "答对了！", ja: "正解！" }
+            },
+            {
+              id: "t11", x: 1260, y: 690, emoji: "🏛️", color: "#5c6b73", pts: 150, type: "short", reward: "📜 기억의 두루마리",
+              short: { ko: "역사·생활 유적", en: "History & Life Sites", zh: "历史与生活遗址", ja: "歴史・生活遺跡" },
+              tag: { ko: "🏡 인문경관 ④ · 탐라·염전·4·3 공간", en: "🏡 Cultural Landscape ④ · History", zh: "🏡 人文景观④ · 历史遗址", ja: "🏡 人文景観④ · 歴史遺跡" },
+              title: { ko: "역사·생활 유적 — 시대를 품은 제주", en: "Layers of Jeju History", zh: "济州历史与生活遗址", ja: "時代を抱く済州の歴史遺跡" },
+              clue: { ko: "고대 ‘OO’ 시기 유적, 바닷물을 증발시켜 소금을 얻던 염전(소금빌레), 아픈 기억을 간직한 4·3 관련 공간처럼 시대별 삶의 굴곡을 품은 장소들이 경관의 깊이를 더한다.", en: "From ancient 'OO' (Tamna) kingdom sites to coastal salt pans and Jeju 4·3 memorial spaces, history deepens every view.", zh: "古代“耽罗”时期遗址、晒盐场以及4·3纪念空间，为济州景观增添了历史厚度。", ja: "古代「耽羅（タムラ）」遺跡、塩田、4・3関連空間が済州の景観に深みを与えています。" },
+              hint: { ko: "고려 이전 제주에 있던 고대 해상 왕국! ‘ㅌㄹ’", en: "Ancient kingdom of Jeju: T_MN_", zh: "济州古代王国：耽罗", ja: "済州の古代王国：耽羅（タムラ）" },
+              q: { ko: "빈칸에 들어갈 제주 고대 왕국 이름은? (두 글자)", en: "Type the ancient Jeju kingdom name:", zh: "请输入古代王国名：", ja: "空欄に入る古代王国の名前は？" },
+              accept: ["탐라", "탐라국", "tamna", "耽罗", "耽羅", "タムラ"],
+              placeholder: { ko: "예: 탐라", en: "e.g. Tamna", zh: "例如：耽罗", ja: "例：耽羅" },
+              explain: { ko: "정답은 ‘탐라’! 이제 12개 보물과 인문경관을 모두 모았어!", en: "Yes, Tamna! All 12 treasures collected!", zh: "答对了，就是耽罗！", ja: "正解は耽羅！" }
             }
           ]
         }
@@ -1236,6 +1349,10 @@
     document.getElementById("ui-footnote").textContent = t.footnote;
     modalNext.textContent = t.back;
     document.getElementById("complete-close").textContent = t.keepExplore;
+    document.getElementById("npc-btn").textContent = t.npcBtn;
+    document.getElementById("chat-title").textContent = t.npcTitle;
+    document.getElementById("chat-send").textContent = t.npcSend;
+    document.getElementById("chat-input").placeholder = t.npcPlaceholder;
 
     document.querySelectorAll(".lang-btn").forEach(b => b.classList.toggle("active", b.dataset.lang === lang));
     document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.map === currentMap));
@@ -1477,7 +1594,7 @@
     btn.addEventListener("click", () => {
       currentMap = btn.dataset.map;
       currentRoomIdx = 0;
-      player.x = 400; player.y = 385;
+      if (GAME[currentMap].rooms[0].worldW) { player.x = 740; player.y = 445; } else { player.x = 400; player.y = 385; }
       syncUI();
     });
   });
@@ -1489,7 +1606,7 @@
       Object.keys(localStorage).forEach(k => { if (k.startsWith("jh2_")) localStorage.removeItem(k); });
     } catch {}
     score = 0; hearts = 3; currentRoomIdx = 0; hintUsedFor = {};
-    player.x = 400; player.y = 385;
+    if (GAME[currentMap].rooms[0].worldW) { player.x = 740; player.y = 445; } else { player.x = 400; player.y = 385; }
     syncUI();
     showToast("처음부터 다시 시작!");
   });
@@ -1519,8 +1636,8 @@
 
   canvas.addEventListener("click", (e) => {
     const rect = canvas.getBoundingClientRect();
-    const cx = (e.clientX - rect.left) * (canvas.width / rect.width);
-    const cy = (e.clientY - rect.top) * (canvas.height / rect.height);
+    const cx = (e.clientX - rect.left) * (canvas.width / rect.width) + camX;
+    const cy = (e.clientY - rect.top) * (canvas.height / rect.height) + camY;
     const room = GAME[currentMap].rooms[currentRoomIdx];
     for (const q of room.quests) {
       if (Math.hypot(cx - q.x, cy - q.y) < 52) { openQuest(q); return; }
@@ -1531,8 +1648,8 @@
   });
 
   window.addEventListener("keydown", (e) => {
-    if (modalBackdrop.classList.contains("open") || completeBackdrop.classList.contains("open") || avatarBackdrop.classList.contains("open")) {
-      if (e.key === "Escape") { closeQuest(); completeBackdrop.classList.remove("open"); avatarBackdrop.classList.remove("open"); }
+    if (modalBackdrop.classList.contains("open") || completeBackdrop.classList.contains("open") || avatarBackdrop.classList.contains("open") || chatBackdrop.classList.contains("open")) {
+      if (e.key === "Escape") { closeQuest(); completeBackdrop.classList.remove("open"); avatarBackdrop.classList.remove("open"); chatBackdrop.classList.remove("open"); }
       return;
     }
     const k = e.key.toLowerCase();
@@ -1608,58 +1725,159 @@
     ctx.fillRect(x - 3, y - 6, 6, 5);
   }
 
+  // ===== NPC CHAT KNOWLEDGE BASE (4 LANGUAGES, NO SERVER NEEDED) =====
+  const chatBackdrop = document.getElementById("chat-backdrop");
+  const chatBox = document.getElementById("chat-box");
+  const chatChips = document.getElementById("chat-chips");
+  const chatInput = document.getElementById("chat-input");
+
+  const NPC_KB = [
+    { keys: ["성산", "일출봉", "그랜드캐니언", "seongsan", "canyon", "城山"], reply: { ko: "성산일출봉(🏅 100선)은 약 5천 년 전 얕은 바다 밑 화산 폭발로 생긴 수성화산이야! 강물이 깎아 만든 그랜드캐니언과 달리 화산과 바다가 함께 빚었어.", en: "Seongsan Ilchulbong (Top 100) is a tuff cone born from an underwater eruption—unlike the river-carved Grand Canyon!", zh: "城山日出峰（100选）由浅海火山喷发形成，不同于河流侵蚀的大峡谷。", ja: "城山日出峰（100選）は海底火山の噴火でできた水成火山です。" } },
+    { keys: ["한라산", "백록담", "후지산", "hallasan", "fuji", "汉拿山", "漢拏山"], reply: { ko: "한라산국립공원(🏅 100선)은 가파른 원뿔형인 후지산과 달리 완만한 방패 모양(순상화산)에 가깝고, 정상에 화구호 백록담이 있어!", en: "Hallasan (Top 100) has a gentler shield-like slope than steep Mt. Fuji, topped with Baengnokdam crater lake.", zh: "汉拿山（100选）坡度比富士山更缓，山顶有火山湖白鹿潭。", ja: "漢拏山（100選）は富士山よりなだらかな盾状火山で山頂に白鹿潭があります。" } },
+    { keys: ["우도", "소", "udo", "牛岛", "牛島"], reply: { ko: "우도(🏅 100선)는 소가 누운 모양을 닮은 부속 화산섬이야! 성산항에서 배로 금방 가고, 현무암 해안과 산호빛 해변이 함께 펼쳐져.", en: "Udo (Top 100) is a volcanic islet resembling a lying cow, just a short ferry from Seongsan Port.", zh: "牛岛（100选）形似卧牛，既有玄武岩海岸也有翡翠海滩。", ja: "牛島（100選）は牛が横たわる姿に似た火山島です。" } },
+    { keys: ["비자림", "비자나무", "야쿠시마", "bijarim", "yakushima", "榧子林"], reply: { ko: "비자림(🏅 100선)은 500~800년 된 비자나무 2,800여 그루가 모인 세계 최대 규모의 단일 수종 숲이야!", en: "Bijarim (Top 100) is a rare single-species forest with 2,800+ ancient bija (nutmeg yew) trees.", zh: "榧子林（100选）拥有2,800多棵500~800年树龄的榧子树。", ja: "榧子林（100選）は約2,800本のカヤの木が集まる森です。" } },
+    { keys: ["머체왓", "숲길", "머체", "meochewat", "莫切瓦", "モチェワッ"], reply: { ko: "머체왓숲길(🏅 100선)에서 ‘머체’는 돌무더기 지형, ‘왓’은 넓은 밭(들판)을 뜻하는 제주어야. 삼나무숲과 원시 곶자왈을 함께 걸을 수 있어!", en: "In Jeju dialect, 'meoche' means rocky terrain and 'wat' means field—a lush healing forest trail!", zh: "济州语“莫切”指石堆地形，“瓦”指田野。", ja: "済州語で「モチェ」は岩場、「ワッ」は畑・野原のことです。" } },
+    { keys: ["올레", "산티아고", "간세", "olle", "camino", "偶来", "オルレ"], reply: { ko: "제주올레길(🏅 100선)은 파랑·주황 리본과 제주 조랑말 돌 조형물(간세)을 따라 섬 둘레를 천천히 걷는 도보 여행길이야!", en: "Jeju Olle Trail (Top 100) guides walkers with blue-orange ribbons and 'ganse' pony markers.", zh: "济州偶来小路（100选）用蓝橙丝带和小马路标指引徒步。", ja: "済州オルレ道（100選）は青・オレンジのリボンと馬の道標が目印です。" } },
+    { keys: ["주상절리", "코즈웨이", "jusangjeolli", "causeway", "柱状节理"], reply: { ko: "주상절리대(💎 숨은 명소)는 북아일랜드 자이언츠 코즈웨이처럼 뜨거운 용암이 차가운 바다를 만나 급격히 식으며 다각형 돌기둥이 된 거야!", en: "Like Giant's Causeway, Jusangjeolli formed as hot basalt lava cooled rapidly in the sea.", zh: "与北爱尔兰巨人堤道一样，由熔岩遇海急冷形成。", ja: "ジャイアンツ・コーズウェイと同じ溶岩の急冷でできました。" } },
+    { keys: ["만장굴", "용암동굴", "하와이", "manjanggul", "lava", "万丈窟"], reply: { ko: "만장굴(💎 숨은 명소)은 화산 분출 뒤 겉면 용암이 먼저 굳고 안쪽 용암이 흘러 빠져나가면서 빈 통로가 남은 용암동굴이야!", en: "Manjanggul is a lava tube left behind after molten lava drained out beneath a hardened crust.", zh: "万丈窟是表面硬化后内部岩浆流出留下的空洞。", ja: "表面が固まった後に中の溶岩が流れ出してできた溶岩洞窟です。" } },
+    { keys: ["밭담", "돌담", "바람", "batdam", "wall", "石墙", "石垣"], reply: { ko: "돌담과 밭담(🏡 인문경관 ①)은 밭의 경계이자 바람막이야. 돌 사이에 일부러 구멍을 남겨 거센 바람이 통과하게 해서 태풍에도 쉽게 무너지지 않아!", en: "Jeju Batdam walls deliberately leave gaps so fierce typhoons pass right through without toppling them.", zh: "济州石墙故意留缝，让强风穿过而不致倒塌。", ja: "隙間に風を通すことで台風にも耐える済州の知恵です。" } },
+    { keys: ["불턱", "해녀", "숨비소리", "bulteok", "haenyeo", "海女", "火塘", "ブルトク"], reply: { ko: "해녀 문화와 불턱(🏡 인문경관 ②)! 불턱은 해녀들이 물질 후 몸을 녹이고 규칙과 경험을 나누던 바닷가 돌담 쉼터야. 유네스코 인류무형문화유산으로 이어지는 살아 있는 경관이지.", en: "Bulteok are seaside stone shelters where haenyeo warm up, rest, and pass on diving wisdom.", zh: "火塘是海女上岸取暖、交流经验并传承共同体文化的海边石墙庇护所。", ja: "ブルトクは海女が体を温め、知恵を分かち合う海辺の休み処です。" } },
+    { keys: ["신화", "설문대할망", "본향당", "당집", "돌하르방", "shrine", "myth", "dolhareubang", "神话", "本乡堂", "神話"], reply: { ko: "신화와 신앙 공간(🏡 인문경관 ③)! 설문대할망 창조 설화, 마을 수호신을 모신 본향당·당집, 돌하르방 등 자연물을 신성시하던 제주 세계관이 풍경 속에 살아 있어.", en: "Folk beliefs—Seolmundae Halmang myths, Bonhyangdang shrines, and Dolhareubang guardians—blend right into Jeju's landscape.", zh: "雪门台婆婆创世神话、本乡堂与石头爷爷让济州景观充满了民俗信仰。", ja: "ソルムンデハルマン神話や本郷堂、トルハルバンが景観と結びついています。" } },
+    { keys: ["역사", "탐라", "염전", "소금", "4·3", "43", "tamna", "salt", "历史", "耽罗", "歴史"], reply: { ko: "역사·생활 유적(🏡 인문경관 ④)! 고대 해상 왕국 탐라의 흔적, 바닷물을 증발시키던 염전(소금빌레), 아픈 역사를 기억하는 4·3 관련 공간이 경관에 깊이를 더해 줘.", en: "Ancient Tamna kingdom relics, coastal salt pans, and 4·3 memorial spaces preserve layers of Jeju history.", zh: "古代耽罗遗址、盐场与4·3纪念空间记录了济州的历史与生活。", ja: "古代耽羅の遺跡や塩田、4・3関連空間が済州の歴史を伝えています。" } },
+    { keys: ["망건장", "탕건장", "말총", "전승", "보유자", "manggeon", "tanggeon", "网巾", "宕巾", "網巾"], reply: { ko: "국가유산청 「국가무형유산 현황(2026.8.31. 기준)」에 따르면 망건장은 보유자 2명·전승교육사 1명, 탕건장은 보유자 1명·전승교육사 1명뿐이야. 우리가 기억하고 전승에 관심 가져야 해!", en: "Per KHS (2026.08.31): Manggeonjang has 2 holders & 1 instructor; Tanggeonjang has 1 holder & 1 instructor.", zh: "据韩国国家遗产厅(2026.8.31)：网巾匠保有者2人·传承教育师1人；宕巾匠保有者1人·传承教育师1人。", ja: "国家遺産庁(2026.8.31)基準：網巾匠は保有者2名・伝承教育師1名、宕巾匠は保有者1名・伝承教育師1名です。" } }
+  ];
+
+  const NPC_QUICK = {
+    ko: ["성산일출봉", "돌담과 밭담", "불턱", "신화와 신앙 공간", "역사·생활 유적", "망건장·탕건장"],
+    en: ["Seongsan", "Batdam", "Bulteok", "Myths & Shrines", "Tamna History", "Manggeonjang"],
+    zh: ["城山日出峰", "石墙与田墙", "海女火塘", "神话信仰", "耽罗历史", "网巾匠"],
+    ja: ["城山日出峰", "畑石垣", "ブルトク", "神話信仰", "耽羅歴史", "網巾匠"]
+  };
+
+  function addChatBubble(text, who) {
+    const div = document.createElement("div");
+    div.className = "chat-msg " + who;
+    div.textContent = text;
+    chatBox.appendChild(div);
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+
+  function answerNpc(qText) {
+    const clean = qText.trim();
+    if (!clean) return;
+    addChatBubble(clean, "user");
+    const lower = clean.toLowerCase();
+    const hit = NPC_KB.find(item => item.keys.some(k => lower.includes(k.toLowerCase())));
+    const reply = hit ? hit.reply[lang] : UI[lang].npcFallback;
+    setTimeout(() => addChatBubble(reply, "npc"), 180);
+  }
+
+  function openNpcChat() {
+    chatBox.innerHTML = "";
+    addChatBubble(UI[lang].npcWelcome, "npc");
+    chatChips.innerHTML = "";
+    NPC_QUICK[lang].forEach(label => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "chat-chip";
+      b.textContent = label;
+      b.addEventListener("click", () => answerNpc(label));
+      chatChips.appendChild(b);
+    });
+    chatBackdrop.classList.add("open");
+  }
+
+  document.getElementById("npc-btn").addEventListener("click", openNpcChat);
+  document.getElementById("chat-close").addEventListener("click", () => chatBackdrop.classList.remove("open"));
+  chatBackdrop.addEventListener("click", (e) => { if (e.target === chatBackdrop) chatBackdrop.classList.remove("open"); });
+  document.getElementById("chat-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const val = chatInput.value;
+    chatInput.value = "";
+    answerNpc(val);
+  });
+
   function render() {
     animT += 0.04;
     const room = GAME[currentMap].rooms[currentRoomIdx];
+    const W = room.worldW || 800;
+    const H = room.worldH || 500;
+    const isWide = W > 800 || H > 500;
 
-    // Sky / Ocean gradient
-    const grad = ctx.createLinearGradient(0, 0, 0, 500);
-    grad.addColorStop(0, room.sky);
-    grad.addColorStop(1, "#0f4c64");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 800, 500);
-
-    // Animated sea foam sparkles
-    ctx.strokeStyle = "rgba(255,255,255,0.26)";
-    ctx.lineWidth = 2.4;
-    for (let i = 0; i < 12; i++) {
-      const wy = 28 + (i * 42) % 460;
-      const wx = ((i * 113) + Math.sin(animT + i) * 16) % 740;
-      ctx.beginPath(); ctx.moveTo(wx, wy); ctx.quadraticCurveTo(wx + 18, wy - 5, wx + 36, wy); ctx.stroke();
+    if (isWide) {
+      camX = Math.max(0, Math.min(W - canvas.width, player.x - canvas.width / 2));
+      camY = Math.max(0, Math.min(H - canvas.height, player.y - canvas.height / 2));
+    } else {
+      camX = 0; camY = 0;
     }
 
-    // Island shoreline + sand
-    ctx.fillStyle = "#e9d7b1";
-    rr(42, 32, 716, 436, 70); ctx.fill();
-    // Lush island grass
-    ctx.fillStyle = room.grass;
-    rr(58, 46, 684, 408, 60); ctx.fill();
+    // Sea gradient background (screen space)
+    const sg = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    sg.addColorStop(0, room.sky); sg.addColorStop(1, "#0b5269");
+    ctx.fillStyle = sg; ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-    // Distant Hallasan ridge silhouette
-    ctx.fillStyle = "rgba(25, 48, 36, 0.14)";
-    ctx.beginPath(); ctx.moveTo(120, 145); ctx.quadraticCurveTo(400, 40, 680, 145); ctx.closePath(); ctx.fill();
+    ctx.save();
+    ctx.translate(-camX, -camY);
 
-    // Basalt stone courtyard & walking trail
-    ctx.fillStyle = room.plaza;
-    rr(112, 118, 576, 278, 48); ctx.fill();
-    // subtle stepping stones
-    ctx.fillStyle = "rgba(67,80,89,0.12)";
-    for (let i = 0; i < 9; i++) {
-      ctx.beginPath(); ctx.ellipse(180 + i * 55, 250 + Math.sin(i) * 12, 18, 10, 0, 0, Math.PI * 2); ctx.fill();
+    // Animated sea waves
+    ctx.strokeStyle = "rgba(255,255,255,0.16)"; ctx.lineWidth = 2;
+    for (let y = 24; y < H; y += 64) {
+      ctx.beginPath();
+      for (let x = 0; x <= W; x += 28) {
+        const wy = y + Math.sin(x * 0.025 + animT + y) * 3.5;
+        if (x === 0) ctx.moveTo(x, wy); else ctx.lineTo(x, wy);
+      }
+      ctx.stroke();
+    }
+
+    // Island shoreline foam & land
+    ctx.fillStyle = "rgba(255,255,255,0.34)"; rr(44, 48, W - 88, H - 96, 62); ctx.fill();
+    ctx.fillStyle = room.grass; rr(56, 60, W - 112, H - 120, 56); ctx.fill();
+
+    // Hallasan gentle mountain silhouette in upper center
+    ctx.fillStyle = "rgba(38,84,56,0.28)";
+    ctx.beginPath(); ctx.moveTo(W * 0.14, 155); ctx.quadraticCurveTo(W * 0.5, 42, W * 0.86, 155); ctx.closePath(); ctx.fill();
+
+    // Central plaza path
+    ctx.fillStyle = room.plaza; rr(88, 92, W - 176, H - 184, 34); ctx.fill();
+    ctx.strokeStyle = "rgba(130,115,92,0.25)"; ctx.lineWidth = 2; ctx.stroke();
+
+    // Zone frames on wide map (한국관광 100선 vs Hidden JEJU)
+    if (room.zones) {
+      room.zones.forEach(z => {
+        ctx.fillStyle = z.color;
+        rr(z.x, z.y, z.w, z.h, 24); ctx.fill();
+        ctx.strokeStyle = z.border; ctx.lineWidth = 2.5;
+        ctx.setLineDash([8, 6]); ctx.stroke(); ctx.setLineDash([]);
+        ctx.font = "bold 14px Pretendard, sans-serif";
+        ctx.textAlign = "left"; ctx.textBaseline = "middle";
+        const zlbl = z.label[lang];
+        const zw = ctx.measureText(zlbl).width + 22;
+        ctx.fillStyle = "rgba(25,34,40,0.86)";
+        rr(z.x + 18, z.y + 12, zw, 28, 14); ctx.fill();
+        ctx.fillStyle = "#fff";
+        ctx.fillText(zlbl, z.x + 29, z.y + 26.5);
+      });
     }
 
     // Jeju stone wall (돌담 with gaps!)
-    for (let i = 0; i < 15; i++) {
-      ctx.fillStyle = i % 2 ? "#465159" : "#56636c";
-      rr(125 + i * 37, 66, 30, 16, 6); ctx.fill();
+    for (let x = 110; x < W - 120; x += 38) {
+      ctx.fillStyle = (Math.floor(x / 38) % 2) ? "#465159" : "#56636c";
+      rr(x, 68, 30, 15, 6); ctx.fill();
     }
 
-    // Props
-    drawTangerineTree(104, 106);
-    drawTangerineTree(696, 106);
-    drawCanolaPatch(112, 412);
-    drawCanolaPatch(688, 412);
-    if (currentMap === "tangible") {
+    // Props scaled to room
+    drawTangerineTree(104, 108);
+    drawTangerineTree(W - 104, 108);
+    drawCanolaPatch(112, H - 90);
+    drawCanolaPatch(W - 112, H - 90);
+    if (isWide) {
+      drawTangerineTree(W / 2, 106);
+      drawHouse(165, H - 140);
+      drawHouse(W - 165, H - 140);
+      drawDolhareubang(370, 108);
+      drawDolhareubang(W - 370, 108);
+    } else if (currentMap === "tangible") {
       drawDolhareubang(305, 104);
       drawDolhareubang(495, 104);
     } else {
@@ -1667,7 +1885,7 @@
       drawHouse(595, 96);
     }
 
-    // Portal
+    // Portal (intangible escape room)
     nearPortal = false;
     if (room.portal) {
       const p = room.portal;
@@ -1718,7 +1936,6 @@
     const pb = player.moving ? Math.abs(Math.sin(player.bob)) * 4 : 0;
     drawAvatarCharacter(ctx, player.x, player.y - pb, 1, avatar);
 
-    // Floating ZEP Name Tag
     ctx.font = "bold 11px Pretendard, sans-serif";
     const pt = avatar.name.trim() || UI[lang].playerTag;
     const ptw = ctx.measureText(pt).width + 12;
@@ -1729,9 +1946,9 @@
 
     // Subtle drifting clouds
     ctx.fillStyle = "rgba(255,255,255,0.22)";
-    for (let i = 0; i < 2; i++) {
-      const cx = (120 + i * 380 + animT * 8) % 860 - 30;
-      ctx.beginPath(); ctx.ellipse(cx, 26 + i * 16, 36, 12, 0, 0, Math.PI * 2); ctx.fill();
+    for (let i = 0; i < 3; i++) {
+      const cx = (120 + i * 420 + animT * 8) % (W + 80) - 40;
+      ctx.beginPath(); ctx.ellipse(cx, 28 + (i % 2) * 18, 38, 12, 0, 0, Math.PI * 2); ctx.fill();
     }
 
     // Confetti update
@@ -1743,6 +1960,29 @@
       ctx.fillStyle = ptc.color;
       ctx.fillRect(ptc.x, ptc.y, ptc.size, ptc.size);
       ctx.globalAlpha = 1;
+    }
+
+    ctx.restore();
+
+    // Minimap in bottom-right corner on wide single Jeju map
+    if (isWide) {
+      const mw = 136, mh = 78;
+      const mx = canvas.width - mw - 12, my = canvas.height - mh - 12;
+      ctx.fillStyle = "rgba(18,32,40,0.72)";
+      rr(mx, my, mw, mh, 10); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 1.5; ctx.stroke();
+      room.quests.forEach(q => {
+        const qx = mx + (q.x / W) * mw;
+        const qy = my + (q.y / H) * mh;
+        ctx.fillStyle = isDone(q.id) ? "#2dd4bf" : (q.y < 440 ? "#fb923c" : "#60a5fa");
+        ctx.beginPath(); ctx.arc(qx, qy, 3.2, 0, Math.PI * 2); ctx.fill();
+      });
+      // Camera viewport box
+      ctx.strokeStyle = "rgba(255,255,255,0.6)"; ctx.lineWidth = 1;
+      ctx.strokeRect(mx + (camX / W) * mw, my + (camY / H) * mh, (canvas.width / W) * mw, (canvas.height / H) * mh);
+      // Player dot
+      ctx.fillStyle = "#ffe66d";
+      ctx.beginPath(); ctx.arc(mx + (player.x / W) * mw, my + (player.y / H) * mh, 4, 0, Math.PI * 2); ctx.fill();
     }
 
     // Action button state
@@ -1765,7 +2005,10 @@
   }
 
   function loop() {
-    if (!modalBackdrop.classList.contains("open") && !completeBackdrop.classList.contains("open") && !avatarBackdrop.classList.contains("open")) {
+    const room = GAME[currentMap].rooms[currentRoomIdx];
+    const W = room.worldW || 800;
+    const H = room.worldH || 500;
+    if (!modalBackdrop.classList.contains("open") && !completeBackdrop.classList.contains("open") && !avatarBackdrop.classList.contains("open") && !chatBackdrop.classList.contains("open")) {
       let dx = 0, dy = 0;
       if (keysHeld.up) dy -= 1;
       if (keysHeld.down) dy += 1;
@@ -1774,8 +2017,9 @@
       player.moving = (dx !== 0 || dy !== 0);
       if (player.moving) {
         if (dx !== 0 && dy !== 0) { dx *= 0.707; dy *= 0.707; }
-        player.x = Math.max(84, Math.min(716, player.x + dx * player.speed));
-        player.y = Math.max(92, Math.min(420, player.y + dy * player.speed));
+        const spd = W > 800 ? player.speed * 1.25 : player.speed;
+        player.x = Math.max(84, Math.min(W - 84, player.x + dx * spd));
+        player.y = Math.max(92, Math.min(H - 80, player.y + dy * spd));
         player.bob += 0.24;
       }
     }
@@ -1783,6 +2027,7 @@
     requestAnimationFrame(loop);
   }
 
+  if (GAME[currentMap].rooms[0].worldW) { player.x = 740; player.y = 445; }
   loadStats();
   syncUI();
   requestAnimationFrame(loop);
