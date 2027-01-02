@@ -1625,8 +1625,96 @@
     showToast(GAME[currentMap].rooms[currentRoomIdx].label[lang]);
   }
 
+  
+  function getRoomNpc(room) {
+    if (room.worldW) {
+      return { x: 560, y: 445, name: { ko: "돌하르방 해설사", en: "Dolhareubang Guide", zh: "石头爷爷讲解员", ja: "トルハルバン案内人" }, bubble: { ko: "💬 힌트·질문!", en: "💬 Hints & Q&A!", zh: "💬 提示与问答!", ja: "💬 ヒント・質問!" } };
+    }
+    return { x: 155, y: 360, name: { ko: "돌하르방 해설사", en: "Dolhareubang Guide", zh: "石头爷爷讲解员", ja: "トルハルバン案内人" }, bubble: { ko: "💬 힌트!", en: "💬 Hints!", zh: "💬 提示!", ja: "💬 ヒント!" } };
+  }
+
+  function drawNpcDolhareubang(x, y, npc) {
+    const bob = Math.sin(animT * 2.0) * 2.5;
+    const isNear = Math.hypot(player.x - x, player.y - y) < 82;
+    if (isNear) nearNpc = true;
+
+    // Inviting warm pulsing halo
+    ctx.beginPath();
+    ctx.arc(x, y, (isNear ? 44 : 37) + Math.sin(animT * 3.0) * 3.5, 0, Math.PI * 2);
+    ctx.fillStyle = isNear ? "rgba(255,217,102,0.48)" : "rgba(255,217,102,0.28)";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(240,165,30,0.65)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Shadow
+    ctx.fillStyle = "rgba(18,28,34,0.25)";
+    ctx.beginPath(); ctx.ellipse(x, y + 26, 20, 7, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Dolhareubang body (basalt stone with friendly shape)
+    ctx.fillStyle = "#5f6c74";
+    rr(x - 16, y - 6 + bob, 32, 30, 10); ctx.fill();
+    ctx.fillStyle = "#76858f";
+    rr(x - 12, y - 2 + bob, 24, 18, 7); ctx.fill();
+    // Folded hands
+    ctx.fillStyle = "#4d5960";
+    rr(x - 10, y + 8 + bob, 20, 7, 3.5); ctx.fill();
+
+    // Head
+    ctx.fillStyle = "#697780";
+    ctx.beginPath(); ctx.arc(x, y - 16 + bob, 17, 0, Math.PI * 2); ctx.fill();
+    // Traditional round brim hat (벙거지)
+    ctx.fillStyle = "#3f4b52";
+    ctx.beginPath(); ctx.ellipse(x, y - 27 + bob, 21, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y - 31 + bob, 12, Math.PI, 0); ctx.fill();
+    // Tiny cute orange dot badge on hat
+    ctx.fillStyle = "#ff9f1c";
+    ctx.beginPath(); ctx.arc(x, y - 34 + bob, 3.2, 0, Math.PI * 2); ctx.fill();
+
+    // Big friendly eyes (blinking slightly)
+    const blink = (Math.sin(animT * 0.9) > 0.96);
+    ctx.fillStyle = "#fff";
+    if (blink) {
+      ctx.fillRect(x - 9, y - 17 + bob, 6, 2);
+      ctx.fillRect(x + 3, y - 17 + bob, 6, 2);
+    } else {
+      ctx.beginPath(); ctx.arc(x - 6, y - 17 + bob, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 6, y - 17 + bob, 4.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#1d262b";
+      ctx.beginPath(); ctx.arc(x - 6, y - 17 + bob, 2.2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x + 6, y - 17 + bob, 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+    // Wide friendly stone nose & slight smile
+    ctx.fillStyle = "#4d5960";
+    ctx.beginPath(); ctx.ellipse(x, y - 12 + bob, 4.5, 3, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = "#2f393e"; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(x, y - 9 + bob, 4, 0.2, Math.PI - 0.2); ctx.stroke();
+
+    // Floating speech bubble ("💬 힌트·질문!")
+    const bub = npc.bubble[lang];
+    ctx.font = "bold 11.5px Pretendard, sans-serif";
+    const bw = ctx.measureText(bub).width + 16;
+    const by = y - 62 + bob + Math.sin(animT * 2.6) * 2;
+    ctx.fillStyle = "#fff9e6";
+    rr(x - bw / 2, by, bw, 23, 11); ctx.fill();
+    ctx.strokeStyle = "#e69d19"; ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.fillStyle = "#6e4200";
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(bub, x, by + 11.5);
+
+    // Name tag below
+    const nm = "🗿 " + npc.name[lang];
+    ctx.font = "bold 11.5px Pretendard, sans-serif";
+    const nw = ctx.measureText(nm).width + 14;
+    ctx.fillStyle = "rgba(42,32,12,0.9)";
+    rr(x - nw / 2, y + 32, nw, 22, 10); ctx.fill();
+    ctx.fillStyle = "#ffe694";
+    ctx.fillText(nm, x, y + 43.5);
+  }
+
   function triggerInteract() {
     if (nearQuest) openQuest(nearQuest);
+    else if (nearNpc) openNpcChat();
     else if (nearPortal) {
       const p = GAME[currentMap].rooms[currentRoomIdx].portal;
       if (p) usePortal(p);
@@ -1641,6 +1729,11 @@
     const room = GAME[currentMap].rooms[currentRoomIdx];
     for (const q of room.quests) {
       if (Math.hypot(cx - q.x, cy - q.y) < 52) { openQuest(q); return; }
+    }
+    const npc = getRoomNpc(room);
+    if (Math.hypot(cx - npc.x, cy - npc.y) < 56 || Math.hypot(cx - npc.x, cy - (npc.y - 48)) < 36) {
+      openNpcChat();
+      return;
     }
     if (room.portal && Math.hypot(cx - room.portal.x, cy - room.portal.y) < 54) {
       usePortal(room.portal);
@@ -1932,6 +2025,10 @@
       ctx.fillStyle = "#fff"; ctx.fillText(lbl, q.x, q.y + 44);
     }
 
+    // Clickable Dolhareubang NPC (Interactive Hint & Q&A Guide)
+    nearNpc = false;
+    drawNpcDolhareubang(getRoomNpc(room).x, getRoomNpc(room).y, getRoomNpc(room));
+
     // Player Avatar + ZEP floating name tag
     const pb = player.moving ? Math.abs(Math.sin(player.bob)) * 4 : 0;
     drawAvatarCharacter(ctx, player.x, player.y - pb, 1, avatar);
@@ -1980,6 +2077,10 @@
       // Camera viewport box
       ctx.strokeStyle = "rgba(255,255,255,0.6)"; ctx.lineWidth = 1;
       ctx.strokeRect(mx + (camX / W) * mw, my + (camY / H) * mh, (canvas.width / W) * mw, (canvas.height / H) * mh);
+      // NPC dot
+      const mmNpc = getRoomNpc(room);
+      ctx.fillStyle = "#ff9f1c";
+      ctx.beginPath(); ctx.arc(mx + (mmNpc.x / W) * mw, my + (mmNpc.y / H) * mh, 3.8, 0, Math.PI * 2); ctx.fill();
       // Player dot
       ctx.fillStyle = "#ffe66d";
       ctx.beginPath(); ctx.arc(mx + (player.x / W) * mw, my + (player.y / H) * mh, 4, 0, Math.PI * 2); ctx.fill();
@@ -1990,6 +2091,11 @@
     if (nearQuest) {
       hintPill.textContent = t.hintNear(nearQuest.short[lang]);
       interactBtn.textContent = t.interactGo(nearQuest.short[lang]);
+      interactBtn.classList.add("ready");
+    } else if (nearNpc) {
+      const nname = getRoomNpc(room).name[lang];
+      hintPill.textContent = t.hintNear(nname);
+      interactBtn.textContent = t.interactGo(nname);
       interactBtn.classList.add("ready");
     } else if (nearPortal && room.portal) {
       const open = portalUnlocked(room.portal);
