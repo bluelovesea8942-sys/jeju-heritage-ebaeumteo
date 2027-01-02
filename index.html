@@ -115,6 +115,18 @@
     border-radius: 999px; padding: 4px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer;
     display: inline-flex; align-items: center; gap: 4px;
   }
+  .zoom-controls {
+    display: inline-flex; align-items: center; gap: 2px;
+    background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.28);
+    border-radius: 999px; padding: 2px 4px;
+  }
+  .zoom-btn {
+    border: none; background: transparent; color: #f0faff;
+    font-weight: 800; font-size: 11.5px; padding: 3px 7px; border-radius: 999px; cursor: pointer; line-height: 1;
+  }
+  .zoom-btn:hover { background: rgba(255,255,255,0.18); }
+  .zoom-btn.active { background: #16987a; color: #fff; }
+  .zoom-pct { font-size: 11px; font-weight: 700; color: #d8f2f9; min-width: 34px; text-align: center; }
   .chat-box {
     max-height: 270px; overflow-y: auto; padding: 10px 8px;
     display: flex; flex-direction: column; gap: 8px;
@@ -411,6 +423,12 @@
     </div>
     <div class="hud-group">
       <div class="inventory" id="hud-inv"></div>
+      <div class="zoom-controls" aria-label="Zoom controls">
+        <button class="zoom-btn" id="zoom-out-btn" title="축소">−</button>
+        <span class="zoom-pct" id="zoom-pct">100%</span>
+        <button class="zoom-btn" id="zoom-in-btn" title="확대">+</button>
+        <button class="zoom-btn" id="zoom-fit-btn" title="전체 맵 한눈에 보기">전체</button>
+      </div>
       <button class="npc-btn" id="npc-btn">💬 NPC 대화</button>
       <button class="avatar-btn" id="avatar-btn">🧑‍🎨 아바타</button>
       <button class="reset-mini" id="reset-btn">초기화</button>
@@ -1069,6 +1087,26 @@
   let nearQuest = null;
   let nearPortal = false;
   let animT = 0;
+  let userZoom = 1.0;
+  let fitMode = false;
+  let viewState = { scale: 1, offX: 0, offY: 0, camX: 0, camY: 0 };
+  const zoomOutBtn = document.getElementById("zoom-out-btn");
+  const zoomInBtn = document.getElementById("zoom-in-btn");
+  const zoomFitBtn = document.getElementById("zoom-fit-btn");
+  const zoomPctEl = document.getElementById("zoom-pct");
+  function updateZoomUI() {
+    if (!zoomPctEl) return;
+    if (fitMode) {
+      zoomPctEl.textContent = "전체";
+      zoomFitBtn.classList.add("active");
+    } else {
+      zoomPctEl.textContent = Math.round(userZoom * 100) + "%";
+      zoomFitBtn.classList.remove("active");
+    }
+  }
+  zoomOutBtn.addEventListener("click", () => { fitMode = false; userZoom = Math.max(0.5, Math.round((userZoom - 0.15) * 100) / 100); updateZoomUI(); });
+  zoomInBtn.addEventListener("click", () => { fitMode = false; userZoom = Math.min(1.6, Math.round((userZoom + 0.15) * 100) / 100); updateZoomUI(); });
+  zoomFitBtn.addEventListener("click", () => { fitMode = !fitMode; updateZoomUI(); });
   let orderPicked = [];
   let hintUsedFor = {};
 
@@ -1724,8 +1762,10 @@
 
   canvas.addEventListener("click", (e) => {
     const rect = canvas.getBoundingClientRect();
-    const cx = (e.clientX - rect.left) * (canvas.width / rect.width) + camX;
-    const cy = (e.clientY - rect.top) * (canvas.height / rect.height) + camY;
+    const sx = (e.clientX - rect.left) * (canvas.width / rect.width);
+    const sy = (e.clientY - rect.top) * (canvas.height / rect.height);
+    const cx = (sx - viewState.offX) / viewState.scale + viewState.camX;
+    const cy = (sy - viewState.offY) / viewState.scale + viewState.camY;
     const room = GAME[currentMap].rooms[currentRoomIdx];
     for (const q of room.quests) {
       if (Math.hypot(cx - q.x, cy - q.y) < 52) { openQuest(q); return; }
@@ -1897,12 +1937,25 @@
     const H = room.worldH || 500;
     const isWide = W > 800 || H > 500;
 
-    if (isWide) {
-      camX = Math.max(0, Math.min(W - canvas.width, player.x - canvas.width / 2));
-      camY = Math.max(0, Math.min(H - canvas.height, player.y - canvas.height / 2));
+    let effScale = fitMode ? Math.min(canvas.width / W, canvas.height / H) : userZoom;
+    const viewW = canvas.width / effScale;
+    const viewH = canvas.height / effScale;
+    let offX = 0, offY = 0;
+    if (fitMode) {
+      camX = 0; camY = 0;
+      offX = (canvas.width - W * effScale) / 2;
+      offY = (canvas.height - H * effScale) / 2;
+    } else if (isWide || effScale > 1.01) {
+      if (W * effScale <= canvas.width) { camX = 0; offX = (canvas.width - W * effScale) / 2; }
+      else { camX = Math.max(0, Math.min(W - viewW, player.x - viewW / 2)); }
+      if (H * effScale <= canvas.height) { camY = 0; offY = (canvas.height - H * effScale) / 2; }
+      else { camY = Math.max(0, Math.min(H - viewH, player.y - viewH / 2)); }
     } else {
       camX = 0; camY = 0;
+      offX = (canvas.width - W * effScale) / 2;
+      offY = (canvas.height - H * effScale) / 2;
     }
+    viewState = { scale: effScale, offX, offY, camX, camY };
 
     // Sea gradient background (screen space)
     const sg = ctx.createLinearGradient(0, 0, 0, canvas.height);
@@ -1910,7 +1963,8 @@
     ctx.fillStyle = sg; ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     ctx.save();
-    ctx.translate(-camX, -camY);
+    ctx.translate(offX - camX * effScale, offY - camY * effScale);
+    ctx.scale(effScale, effScale);
 
     // Animated sea waves
     ctx.strokeStyle = "rgba(255,255,255,0.16)"; ctx.lineWidth = 2;
@@ -2062,7 +2116,7 @@
     ctx.restore();
 
     // Minimap in bottom-right corner on wide single Jeju map
-    if (isWide) {
+    if (isWide && !fitMode) {
       const mw = 136, mh = 78;
       const mx = canvas.width - mw - 12, my = canvas.height - mh - 12;
       ctx.fillStyle = "rgba(18,32,40,0.72)";
